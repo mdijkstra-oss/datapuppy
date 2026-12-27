@@ -3,6 +3,7 @@ module structured-logs-tui
 go 1.26.0
 
 require (
+	github.com/caio/go-tdigest/v4 v4.1.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/term v0.49.0

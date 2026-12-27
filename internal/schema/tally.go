@@ -27,13 +27,17 @@ func (t *tally) add(text string) {
 		c.lines++
 		return
 	}
-	if len(t.counts) == maxDistinct {
+	if t.isFullFor(text) {
 		for _, rare := range t.ranked()[maxDistinct/2:] {
 			delete(t.counts, rare)
 		}
 	}
 	t.added++
 	t.counts[text] = &count{lines: 1, place: t.added}
+}
+
+func (t *tally) isFullFor(text string) bool {
+	return len(t.counts) == maxDistinct && t.counts[text] == nil
 }
 
 // ranked gives the most common values first, and the earliest of equals.

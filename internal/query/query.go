@@ -3,6 +3,7 @@
 package query
 
 import (
+	"slices"
 	"time"
 
 	"structured-logs-tui/internal/schema"
@@ -29,24 +30,81 @@ type Query struct {
 }
 
 // Find gives the places in log.Lines of the lines that match, in order.
-func Find(log Log, q Query) []int { return nil }
-
-// Count is how many lines match.
-func Count(log Log, filters []Filter) int { return 0 }
-
-// CountWithout is, for each filter, how many lines match when it is left out.
-func CountWithout(log Log, filters []Filter) []int { return nil }
-
-// Columns are the fields to show next to the time, level and message, best first.
-func Columns(summary schema.Summary, filters []Filter) []string { return nil }
-
-// Part is one of the equal parts of a period. InPeriod(From, To) finds its lines.
-type Part struct {
-	From, To time.Time
-	Lines    int
-	Errors   int // how many of those are errors or worse
+func Find(log Log, q Query) []int {
+	matches := matchAll(log, q.Filters)
+	var places []int
+	for place, line := range log.Lines {
+		if matches(line) {
+			places = append(places, place)
+		}
+	}
+	slices.Reverse(places)
+	log.sort(places, timeField, false)
+	if q.Sort != "" && (q.Sort != timeField || q.Ascending) {
+		log.sort(places, q.Sort, q.Ascending)
+	}
+	return places
 }
 
-// OverTime counts the lines that match in each part of the whole log, or of the
-// period that is filtered on.
-func OverTime(log Log, filters []Filter, parts int) []Part { return nil }
+// sort keeps lines with equal values in the order they are in.
+func (l Log) sort(places []int, field string, ascending bool) {
+	value, kind := valueOf(l.Summary, field), fieldNamed(l.Summary, field).Type
+	if kind == schema.Time {
+		sortBy(places, func(place int) time.Time {
+			at, _ := schema.ParseTime(value(l.Lines[place]))
+			return at
+		}, timeOrder(ascending))
+		return
+	}
+	sortBy(places, func(place int) any { return value(l.Lines[place]) }, kind.Order(!ascending))
+}
+
+// sortBy reads each value once, because reading a time is slow.
+func sortBy[T any](places []int, read func(place int) T, inOrder func(a, b T) int) {
+	type placed struct {
+		place int
+		value T
+	}
+	lines := make([]placed, len(places))
+	for i, place := range places {
+		lines[i] = placed{place, read(place)}
+	}
+	slices.SortStableFunc(lines, func(a, b placed) int { return inOrder(a.value, b.value) })
+	for i, line := range lines {
+		places[i] = line.place
+	}
+}
+
+// timeOrder puts lines without a time last in both directions.
+func timeOrder(ascending bool) func(a, b time.Time) int {
+	return func(a, b time.Time) int {
+		switch {
+		case a.IsZero() || b.IsZero():
+			return -a.Compare(b)
+		case ascending:
+			return a.Compare(b)
+		}
+		return b.Compare(a)
+	}
+}
+
+// Count is how many lines match.
+func Count(log Log, filters []Filter) int {
+	matches := matchAll(log, filters)
+	count := 0
+	for _, line := range log.Lines {
+		if matches(line) {
+			count++
+		}
+	}
+	return count
+}
+
+// CountWithout is, for each filter, how many lines match when it is left out.
+func CountWithout(log Log, filters []Filter) []int {
+	var counts []int
+	for i := range filters {
+		counts = append(counts, Count(log, slices.Delete(slices.Clone(filters), i, i+1)))
+	}
+	return counts
+}

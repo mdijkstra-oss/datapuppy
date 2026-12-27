@@ -1,6 +1,10 @@
 package schema
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/caio/go-tdigest/v4"
+)
 
 // field is what was learned about one field.
 type field struct {
@@ -9,6 +13,8 @@ type field struct {
 	lines int
 	fits  map[Type]int // how many values can be read as each type
 	texts *tally
+
+	digest *tdigest.TDigest // of the numbers, nil while texts still has them all
 }
 
 func newField(name string) *field {
@@ -25,7 +31,10 @@ func (f *field) learn(value any) {
 	case bool:
 		f.fits[Bool]++
 	case json.Number:
-		f.fits[Number]++
+		if number, err := value.Float64(); err == nil {
+			f.fits[Number]++
+			f.learnNumber(number, value.String())
+		}
 	}
 	if f.namedLikeLevel() && ParseSeverity(value) != Unknown {
 		f.fits[Level]++
@@ -68,6 +77,9 @@ func (f *field) describe(top int) Field {
 	}
 	if d.Type != Text {
 		d.Odd = f.lines - f.fits[d.Type]
+	}
+	if d.Type == Number {
+		d.Spread = f.spread()
 	}
 	if d.Type != Time {
 		d.Top = f.texts.top(top)

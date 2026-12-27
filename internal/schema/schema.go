@@ -115,14 +115,6 @@ type Field struct {
 	Spread  *Spread  `json:"-"`             // how the values of a number are spread, nil for other types
 }
 
-// Spread is how numbers are spread. It is approximate, except for the lowest and
-// highest value.
-type Spread struct{}
-
-// At is the value below which this part of the lines falls: 0 gives the lowest
-// value, 0.5 the middle one and 1 the highest.
-func (s *Spread) At(part float64) float64 { return 0 }
-
 // Value is a value as it was logged and how many lines have it.
 type Value struct {
 	Text  string `json:"text"`
@@ -162,3 +154,7 @@ const (
 	Error
 	Fatal
 )
+
+func (s Severity) String() string {
+	return [...]string{"unknown", "trace", "debug", "info", "warn", "error", "fatal"}[s]
+}

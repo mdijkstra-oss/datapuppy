@@ -3,6 +3,7 @@ package schema
 import (
 	"cmp"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -10,9 +11,14 @@ import (
 // Order compares records by this field, for slices.SortStableFunc. Values that
 // do not fit the type and then missing ones come last in both directions.
 func (f Field) Order(descending bool) func(a, b Record) int {
-	return func(a, b Record) int {
-		x, y := a.Fields[f.Name], b.Fields[f.Name]
-		order, xFits, yFits := compareAs(f.Type, x, y)
+	inOrder := f.Type.Order(descending)
+	return func(a, b Record) int { return inOrder(a.Fields[f.Name], b.Fields[f.Name]) }
+}
+
+// Order is like Field.Order, for the values themselves.
+func (t Type) Order(descending bool) func(x, y any) int {
+	return func(x, y any) int {
+		order, xFits, yFits := compareAs(t, x, y)
 		if !xFits || !yFits {
 			return cmp.Compare(placeAtEnd(x, xFits), placeAtEnd(y, yFits))
 		}
@@ -21,6 +27,12 @@ func (f Field) Order(descending bool) func(a, b Record) int {
 		}
 		return order
 	}
+}
+
+// Compare returns false if one of the values does not fit the type.
+func (t Type) Compare(x, y any) (order int, ok bool) {
+	order, xFits, yFits := compareAs(t, x, y)
+	return order, xFits && yFits
 }
 
 func placeAtEnd(value any, fits bool) int {
@@ -81,6 +93,11 @@ func compareNumbers(a, b json.Number) int {
 	y, errY := b.Int64()
 	if errX == nil && errY == nil {
 		return cmp.Compare(x, y)
+	}
+	unsignedX, errX := strconv.ParseUint(a.String(), 10, 64)
+	unsignedY, errY := strconv.ParseUint(b.String(), 10, 64)
+	if errX == nil && errY == nil {
+		return cmp.Compare(unsignedX, unsignedY)
 	}
 	floatX, _ := a.Float64()
 	floatY, _ := b.Float64()

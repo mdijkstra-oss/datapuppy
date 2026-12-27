@@ -32,29 +32,39 @@ const (
 	Lacks    Op = "!~"
 	Has      Op = "has" // a list with this item, or a line with this word
 	HasNot   Op = "!has"
-	Last     Op = "last" // from this long ago until now
+	Last     Op = "last" // from this long ago on
 	After    Op = "after"
 	Before   Op = "before"
 	Between  Op = "in"
 )
 
 // InPeriod is a filter for lines from one time up to, but not including, another.
-func InPeriod(from, to time.Time) Filter { return Filter{} }
-
-// Read understands a typed filter, such as "age>=30", "service checkout",
-// "time after 14:30" or "-timeout". The error says what to type instead.
-func Read(text string, summary schema.Summary, now time.Time) (Filter, error) {
-	return Filter{}, nil
+func InPeriod(from, to time.Time) Filter {
+	value := from.Format(time.TimeOnly) + " – " + to.Format(time.TimeOnly)
+	return Filter{Field: timeField, Op: Between, Value: value, From: from, To: to}
 }
 
-// Suggestion is a way to go on with a filter that is being typed.
-type Suggestion struct {
-	Text  string // what the typed text becomes
-	Label string
-	Hint  string // what it means, if the label does not say so
-	Lines int    // how many lines have this value, for a value
+var opposites = map[Op]Op{
+	Equals: IsNot, IsNot: Equals,
+	MoreThan: AtMost, AtMost: MoreThan,
+	AtLeast: LessThan, LessThan: AtLeast,
+	Contains: Lacks, Lacks: Contains,
+	Has: HasNot, HasNot: Has,
+	After: Before, Before: After,
 }
 
-// Suggest gives suggestions for a field, then for a comparison after a field and
-// a space, and then for a value. The best one comes first.
-func Suggest(text string, summary schema.Summary, now time.Time) []Suggestion { return nil }
+// The first one is meant when someone types no comparison.
+func opsFor(t schema.Type) []Op {
+	switch t {
+	case schema.Number, schema.Level:
+		return []Op{Equals, IsNot, MoreThan, AtLeast, LessThan, AtMost}
+	case schema.Bool:
+		return []Op{Equals}
+	case schema.Time:
+		return []Op{Last, After, Before}
+	case schema.List:
+		return []Op{Has, HasNot}
+	default:
+		return []Op{Equals, IsNot, Contains, Lacks}
+	}
+}
