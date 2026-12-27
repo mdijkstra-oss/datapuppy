@@ -1,6 +1,7 @@
 package source
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -59,6 +60,99 @@ func TestFollowsAFile(t *testing.T) {
 		// 🎯 Then the lines of the new run arrive too
 		assert.Equal(t, received{messages("second run"), 3}, receive(t, stream, 1))
 	})
+
+	t.Run("a file that is replaced is still followed", func(t *testing.T) {
+		// 🎬 Given an open log file
+		path := logFile(t, `{"msg":"old file"}`+"\n")
+		stream, err := Follow(t.Context(), path)
+		require.NoError(t, err)
+		receive(t, stream, 1)
+
+		// ⚡ When it is replaced by a new file with the same name
+		replace(t, path, `{"msg":"new file"}`+"\n")
+
+		// 🎯 Then the lines of the new file arrive too
+		assert.Equal(t, received{messages("new file"), 2}, receive(t, stream, 1))
+	})
+}
+
+func TestFollowsAFolder(t *testing.T) {
+	t.Run("several logs arrive as one", func(t *testing.T) {
+		// 🎬 Given a folder with the logs of two services that name their time, level and
+		//    message differently, and a text file
+		folder := t.TempDir()
+		write(t, folder, "api.log", `{"ts":1798383601,"level":30,"msg":"page shown","path":"/cart"}`+"\n")
+		write(t, folder, "mail.log", `{"timestamp":"2026-12-27T15:00:02Z","severity":"ERROR","message":"mail failed","attempt":3}`+"\n")
+		write(t, folder, "notes.txt", "- milk\n- bread\n")
+
+		// ⚡ When the folder is opened
+		stream, err := Follow(t.Context(), folder)
+		require.NoError(t, err)
+		lines, last := receiveLines(t, stream, 2)
+
+		// 🎯 Then the lines of both arrive as one log, each with its own time, level,
+		//    message and file name, and the text file is skipped
+		assert.Equal(t, []Line{
+			{
+				File:     "api.log",
+				Time:     time.Date(2026, 12, 27, 15, 0, 1, 0, time.UTC),
+				Level:    "30",
+				Severity: logs.Info,
+				Message:  "page shown",
+				Record: logs.Record{Fields: map[string]any{
+					"ts": json.Number("1798383601"), "level": json.Number("30"), "msg": "page shown", "path": "/cart",
+				}},
+			},
+			{
+				File:     "mail.log",
+				Time:     time.Date(2026, 12, 27, 15, 0, 2, 0, time.UTC),
+				Level:    "ERROR",
+				Severity: logs.Error,
+				Message:  "mail failed",
+				Record: logs.Record{Fields: map[string]any{
+					"timestamp": "2026-12-27T15:00:02Z", "severity": "ERROR", "message": "mail failed", "attempt": json.Number("3"),
+				}},
+			},
+		}, lines)
+		assert.Equal(t, []string{"path", "attempt"}, last.Columns)
+		requireNothingYet(t, stream)
+	})
+
+	t.Run("a log that appears later is followed too", func(t *testing.T) {
+		// 🎬 Given an open folder without any logs yet
+		folder := t.TempDir()
+		stream, err := Follow(t.Context(), folder)
+		require.NoError(t, err)
+		requireNothingYet(t, stream)
+
+		// ⚡ When a service starts and creates its log there
+		path := write(t, folder, "api.log", `{"msg":"one"}`+"\n")
+		first := receive(t, stream, 1)
+		add(t, path, `{"msg":"two"}`+"\n")
+
+		// 🎯 Then that log is followed too
+		assert.Equal(t, received{messages("one"), 1}, first)
+		assert.Equal(t, received{messages("two"), 2}, receive(t, stream, 1))
+	})
+
+	t.Run("a log that is replaced stays the same log", func(t *testing.T) {
+		// 🎬 Given an open folder with a log
+		folder := t.TempDir()
+		path := write(t, folder, "api.log", `{"msg":"old"}`+"\n")
+		stream, err := Follow(t.Context(), folder)
+		require.NoError(t, err)
+		old, _ := receiveLines(t, stream, 1)
+
+		// ⚡ When the log is renamed to keep it, and a new one starts under the old name
+		replace(t, path, `{"msg":"new"}`+"\n")
+		lines, _ := receiveLines(t, stream, 1)
+
+		// 🎯 Then the new lines arrive as part of the same log,
+		//    and the old lines don't come in again
+		assert.Equal(t, []Line{{File: "api.log", Message: "old", Record: messages("old")[0]}}, old)
+		assert.Equal(t, []Line{{File: "api.log", Message: "new", Record: messages("new")[0]}}, lines)
+		requireNothingYet(t, stream)
+	})
 }
 
 func TestReadsAPipe(t *testing.T) {
@@ -91,8 +185,8 @@ func TestManyLinesArriveTogether(t *testing.T) {
 	var sizes []int
 	for total := 0; total < lines; {
 		update := next(t, stream)
-		sizes = append(sizes, len(update.Records))
-		total += len(update.Records)
+		sizes = append(sizes, len(update.Lines))
+		total += len(update.Lines)
 	}
 
 	// 🎯 Then the first lines arrive before the whole file is read,
@@ -162,19 +256,27 @@ const patience = 5 * time.Second
 
 // received is what came in, over one or more updates.
 type received struct {
-	Records    []logs.Record
-	LinesSoFar int // in the latest summary
+	Records []logs.Record
+	Total   int // lines so far, in the latest update
 }
 
-func receive(t *testing.T, stream *Stream, records int) received {
+func receive(t *testing.T, stream *Stream, count int) received {
 	t.Helper()
-	var r received
-	for len(r.Records) < records {
-		update := next(t, stream)
-		r.Records = append(r.Records, update.Records...)
-		r.LinesSoFar = update.Summary.Lines
+	lines, last := receiveLines(t, stream, count)
+	r := received{Total: last.Total}
+	for _, line := range lines {
+		r.Records = append(r.Records, line.Record)
 	}
 	return r
+}
+
+func receiveLines(t *testing.T, stream *Stream, count int) (lines []Line, last Update) {
+	t.Helper()
+	for len(lines) < count {
+		last = next(t, stream)
+		lines = append(lines, last.Lines...)
+	}
+	return lines, last
 }
 
 func next(t *testing.T, stream *Stream) Update {
@@ -193,7 +295,7 @@ func requireNothingYet(t *testing.T, stream *Stream) {
 	t.Helper()
 	select {
 	case update := <-stream.Updates():
-		require.Fail(t, "something came in too early", fmt.Sprint(update.Records))
+		require.Fail(t, "something came in too early", fmt.Sprint(update.Lines))
 	case <-time.After(300 * time.Millisecond):
 	}
 }
@@ -218,9 +320,21 @@ func messages(texts ...string) []logs.Record {
 
 func logFile(t *testing.T, content string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "app.log")
+	return write(t, t.TempDir(), "app.log", content)
+}
+
+func write(t *testing.T, folder, name, content string) string {
+	t.Helper()
+	path := filepath.Join(folder, name)
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 	return path
+}
+
+// replace keeps the old file under another name, like log rotation does.
+func replace(t *testing.T, path, content string) {
+	t.Helper()
+	require.NoError(t, os.Rename(path, path+".1"))
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 }
 
 func add(t *testing.T, path, content string) {

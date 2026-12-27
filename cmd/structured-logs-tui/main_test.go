@@ -24,12 +24,13 @@ func TestSaysWhatToDoWhenThereIsNoLog(t *testing.T) {
 		{
 			// 🎬 Given someone who gives no file and pipes nothing in
 			// ⚡ When they run the command
-			// 🎯 Then it stops, and shows how to give it a file or a pipe
+			// 🎯 Then it stops, and shows how to give it a file, a folder or a pipe
 			name: "nothing given",
 			args: []string{},
-			message: `no log given, name a file or pipe one in:
+			message: `no log given, name a file or a folder, or pipe one in:
 
   structured-logs-tui app.log
+  structured-logs-tui logs/
   my-app | structured-logs-tui`,
 		},
 	}

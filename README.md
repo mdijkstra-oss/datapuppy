@@ -7,7 +7,7 @@ Finds out what is in structured logs: which fields hold the time, level and mess
 | Folder | Responsibility | May import |
 |---|---|---|
 | `internal/logs` | Learns the fields from the lines, and sorts them | No other package of this project |
-| `internal/source` | Reads a log from a file or a pipe | `logs` |
+| `internal/source` | Reads a log from a file, a folder or a pipe | `logs` |
 | `cmd/structured-logs-tui` | The command | `source` |
 
 `.golangci.yml` enforces the imports. A new package needs its own rule there.
