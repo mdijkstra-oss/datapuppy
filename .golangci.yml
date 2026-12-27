@@ -1,39 +1,138 @@
 version: "2"
 
 linters:
+  default: none
   enable:
     - depguard
+    - dupl
+    - errcheck
+    - errorlint
+    - exhaustive
+    - funlen
+    - gocognit
+    - govet
+    - ineffassign
+    - nestif
+    - nolintlint
+    - revive
+    - staticcheck
+    - unused
+  exclusions:
+    rules:
+      - path: _test\.go$
+        linters:
+          - funlen
+          - dupl
   settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocognit:
+      min-complexity: 15
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: argument-limit
+          arguments: [5]
+        - name: file-length-limit
+          arguments: [{max: 400, skipComments: true, skipBlankLines: true}]
+    funlen:
+      lines: 60
+      statements: 25
     depguard:
       rules:
-        logs:
+        schema:
           list-mode: lax
-          files: ["**/internal/logs/**"]
+          files: ["**/internal/schema/**"]
           allow:
-            - structured-logs-tui/internal/logs
+            - structured-logs-tui/internal/schema
           deny:
             - pkg: structured-logs-tui
-              desc: logs imports no other package of this project
+              desc: schema imports no other package of this project
         source:
           list-mode: lax
           files: ["**/internal/source/**"]
           allow:
             - structured-logs-tui/internal/source
-            - structured-logs-tui/internal/logs
+            - structured-logs-tui/internal/schema
           deny:
             - pkg: structured-logs-tui
-              desc: source may import only logs
+              desc: source may import only schema
+        query:
+          list-mode: lax
+          files: ["**/internal/query/**"]
+          allow:
+            - structured-logs-tui/internal/query
+            - structured-logs-tui/internal/schema
+          deny:
+            - pkg: structured-logs-tui
+              desc: query may import only schema
+        tabs:
+          list-mode: lax
+          files: ["**/internal/tabs/**"]
+          allow:
+            - structured-logs-tui/internal/tabs
+            - structured-logs-tui/internal/query
+            - structured-logs-tui/internal/schema
+          deny:
+            - pkg: structured-logs-tui
+              desc: tabs may import only query and schema
+        tokens:
+          list-mode: lax
+          files: ["**/internal/ui/tokens/**"]
+          deny:
+            - pkg: structured-logs-tui
+              desc: tokens import no other package of this project
+        components:
+          list-mode: lax
+          files: ["**/internal/ui/components/**"]
+          allow:
+            - structured-logs-tui/internal/ui/components
+            - structured-logs-tui/internal/ui/tokens
+          deny:
+            - pkg: structured-logs-tui
+              desc: components get plain data and may import only tokens
+        viewer:
+          list-mode: lax
+          files: ["**/internal/ui/viewer/**"]
+          deny:
+            - pkg: structured-logs-tui/internal/source
+              desc: the screen does not read logs itself
+            - pkg: structured-logs-tui/internal/ui/gallery
+              desc: the app does not need the gallery
+            - pkg: structured-logs-tui/cmd
+              desc: the screen knows no commands
+        gallery:
+          list-mode: lax
+          files: ["**/internal/ui/gallery/**"]
+          allow:
+            - structured-logs-tui/internal
+          deny:
+            - pkg: structured-logs-tui/cmd
+              desc: the gallery shows parts, not commands
+        styling:
+          list-mode: lax
+          files: ["**", "!**/internal/ui/tokens/**", "!**/internal/ui/components/**"]
+          deny:
+            - pkg: charm.land/lipgloss
+              desc: only tokens and components may style
         cmd:
           list-mode: lax
           files: ["**/cmd/**"]
           allow:
             - structured-logs-tui/internal/source
+            - structured-logs-tui/internal/ui/components
+            - structured-logs-tui/internal/ui/gallery
+            - structured-logs-tui/internal/ui/viewer
+            - structured-logs-tui/internal/tabs
+            - structured-logs-tui/internal/query
           deny:
             - pkg: structured-logs-tui
-              desc: the command may import only source
+              desc: a command connects source to the screen
         no-rule-yet:
           list-mode: lax
-          files: ["**", "!**/internal/logs/**", "!**/internal/source/**", "!**/cmd/**"]
+          files: ["**", "!**/internal/schema/**", "!**/internal/source/**", "!**/internal/query/**", "!**/internal/tabs/**", "!**/internal/ui/**", "!**/cmd/**"]
           deny:
             - pkg: structured-logs-tui
               desc: add a rule for this package first
