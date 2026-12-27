@@ -109,12 +109,12 @@ func headerPreviews() []Preview {
 	}
 }
 
-var sampleKeys = []Key{{Key: "/", Does: "filter"}, {Key: "s", Does: "sort"}, {Key: "enter", Does: "open"}, {Key: "?", Does: "all keys"}}
+var SampleKeys = []Key{{Key: "/", Does: "filter"}, {Key: "s", Does: "sort"}, {Key: "enter", Does: "open"}, {Key: "?", Does: "all keys"}}
 
 func keysPreviews() []Preview {
 	return []Preview{
-		{"keys/normal", "Which keys work now", Keys{Width: wide, Keys: sampleKeys}.View},
-		{"keys/message", "A short message on the right", Keys{Width: narrow, Keys: sampleKeys, Message: "Copied the line"}.View},
-		{"help/normal", "All keys", Help{Width: 62, Keys: append(slices.Clone(sampleKeys), Key{}, Key{Key: "q", Does: "quit"})}.View},
+		{"keys/normal", "Which keys work now", Keys{Width: wide, Keys: SampleKeys}.View},
+		{"keys/message", "A short message on the right", Keys{Width: narrow, Keys: SampleKeys, Message: "Copied the line"}.View},
+		{"help/normal", "All keys", Help{Width: 62, Keys: append(slices.Clone(SampleKeys), Key{}, Key{Key: "q", Does: "quit"})}.View},
 	}
 }

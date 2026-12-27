@@ -93,6 +93,15 @@ linters:
           deny:
             - pkg: structured-logs-tui
               desc: components get plain data and may import only tokens
+        screens:
+          list-mode: lax
+          files: ["**/internal/ui/screens/**"]
+          allow:
+            - structured-logs-tui/internal/ui/screens
+            - structured-logs-tui/internal/ui/components
+          deny:
+            - pkg: structured-logs-tui
+              desc: screens get plain data and may import only components
         viewer:
           list-mode: lax
           files: ["**/internal/ui/viewer/**"]

@@ -38,7 +38,7 @@ func (p Pill) View() string {
 	return paint(" "+p.Name+" ", name) + paint(" "+cut(OneLine(p.Value), longestPillValue)+" ", value)
 }
 
-func samplePills() []Pill {
+func SamplePills() []Pill {
 	return []Pill{
 		{Name: "age ≥", Value: "30"},
 		{Name: "service =", Value: "checkout"},
@@ -51,12 +51,12 @@ func pillPreviews() []Preview {
 	pill := func(name, shows string, p Pill) Preview {
 		return Preview{"pill/" + name, shows, p.View}
 	}
-	selected := samplePills()
+	selected := SamplePills()
 	selected[2].Selected = true
 	return []Preview{
-		pill("normal", "A filter", samplePills()[0]),
-		pill("excluding", "A filter that leaves lines out", samplePills()[2]),
-		pill("level", "A filter on a level has its colour", samplePills()[3]),
+		pill("normal", "A filter", SamplePills()[0]),
+		pill("excluding", "A filter that leaves lines out", SamplePills()[2]),
+		pill("level", "A filter on a level has its colour", SamplePills()[3]),
 		pill("selected", "Ready to edit, flip or remove", selected[2]),
 		pill("just-added", "It flashes", Pill{Name: "age ≥", Value: "30", Flash: .7}),
 		pill("long", "A long value is cut", Pill{Name: "has", Value: strings.Repeat("connection reset by peer ", 4)}),

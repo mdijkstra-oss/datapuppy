@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	columnGap = 2
+	ColumnGap = 2
 	// MoreWidth is the room for the note that some columns do not fit.
 	MoreWidth = 7
 )
@@ -86,7 +86,7 @@ func (t Table) heading() string {
 	if t.Before {
 		head = colored(tokens.MoreLeft+" ", tokens.Focus)
 	}
-	head += strings.Join(parts, strings.Repeat(" ", columnGap))
+	head += strings.Join(parts, strings.Repeat(" ", ColumnGap))
 	if t.After > 0 {
 		more := colored(fmt.Sprintf("+%d", t.After), tokens.Muted) + colored(" "+tokens.MoreRight, tokens.Focus)
 		head = fit(head, t.Width-MoreWidth) + fitRight(more, MoreWidth)
@@ -101,13 +101,13 @@ func (t Table) withBadge(head string) string {
 	}
 	badge := paint(" "+t.Badge+" ", look{text: tokens.Bright, ground: tokens.Accent, bold: true})
 	column := t.Columns[t.BadgeAt]
-	after := ansi.StringWidth(column.Label) + 2*columnGap
+	after := ansi.StringWidth(column.Label) + 2*ColumnGap
 	if column.Width <= after+ansi.StringWidth(badge) {
 		return head
 	}
 	at := 2 + after
 	for _, before := range t.Columns[:t.BadgeAt] {
-		at += before.Width + columnGap
+		at += before.Width + ColumnGap
 	}
 	return ansi.Cut(head, 0, at) + badge + ansi.Cut(head, at+ansi.StringWidth(badge), t.Width)
 }
@@ -152,7 +152,7 @@ func (t Table) row(r Row) string {
 	line := paint(bar+" ", look{text: barColor, ground: ground})
 	for i, column := range t.Columns {
 		if i > 0 {
-			line += blank(columnGap, ground)
+			line += blank(ColumnGap, ground)
 		}
 		if i < len(r.Cells) {
 			line += r.Cells[i].view(column, ground, r.Selected)
@@ -193,7 +193,7 @@ func fitKeepingEnd(text string, width int) string {
 	return cut(first, width-ansi.StringWidth(end)) + end
 }
 
-func sampleColumns() []Column {
+func SampleColumns() []Column {
 	return []Column{
 		{Label: "time", Width: 12, Sorted: Descending},
 		{Label: "level", Width: 5},
@@ -222,7 +222,7 @@ func sampleRow(tone Tone, level, message, service, status string) Row {
 	}}
 }
 
-func sampleRows() []Row {
+func SampleRows() []Row {
 	return []Row{
 		sampleRow(Info, "info", "request completed", "gateway", "200"),
 		sampleRow(Warning, "warn", "slow query", "search", "200"),
@@ -233,12 +233,12 @@ func sampleRows() []Row {
 
 func tablePreviews() []Preview {
 	table := func(name, shows string, change func(*Table)) Preview {
-		t := Table{Width: wide - 10, Height: 6, Focused: true, Columns: sampleColumns(), Rows: sampleRows()}
+		t := Table{Width: wide - 10, Height: 6, Focused: true, Columns: SampleColumns(), Rows: SampleRows()}
 		t.Rows[0].Selected = true
 		change(&t)
 		return Preview{"table/" + name, shows, t.View}
 	}
-	empty := WayOut{Pills: samplePills()[:3], Lines: []int{105, 0, 1240}, Selected: 2, Focused: true}
+	empty := WayOut{Pills: SamplePills()[:3], Lines: []int{105, 0, 1240}, Selected: 2, Focused: true}
 	return []Preview{
 		table("normal", "Lines of each level, the first one selected", func(*Table) {}),
 		table("unfocused", "The focus is somewhere else", func(t *Table) { t.Focused = false }),

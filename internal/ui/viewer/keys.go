@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"structured-logs-tui/internal/ui/components"
+	"structured-logs-tui/internal/ui/screens"
 )
 
 type action func(*Model) tea.Cmd
@@ -194,23 +195,18 @@ func (m *Model) click(x, y int) {
 	if m.focus == onColumns || m.focus == onHelp || m.focus == onName {
 		return
 	}
-	x -= margin
-	firstRow := m.tableY() + 1
-	switch {
-	case y == tabsY:
-		if at := m.tabBar().At(x); at >= 0 {
-			m.focus = onTable
-			m.switchTab(at)
-		}
-	case y >= filtersY && y < m.chartY():
+	switch spot, at := m.screen().At(x, y); spot {
+	case screens.OnTab:
+		m.focus = onTable
+		m.switchTab(at)
+	case screens.OnFilters:
 		if m.focus != onFilters {
 			m.startTyping()
 		}
-	case y >= firstRow && y < firstRow+m.page() && x < m.tableWidth():
-		if at := m.place().offset + y - firstRow; at < len(m.tabs.Open().Places) {
-			m.focus = onTable
-			m.tabs.Select(at)
-		}
+	case screens.OnRow:
+		m.focus = onTable
+		m.tabs.Select(m.place().offset + at)
+	case screens.Nowhere:
 	}
 }
 

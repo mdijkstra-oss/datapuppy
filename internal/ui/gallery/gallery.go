@@ -7,11 +7,13 @@ import (
 	"strings"
 
 	"structured-logs-tui/internal/ui/components"
+	"structured-logs-tui/internal/ui/screens"
 )
 
-// All gives the parts, whose previews are in their own files, and then the screens.
+// All gives the components and screens, whose previews are in their own files, and
+// then the whole app.
 func All() []components.Preview {
-	return slices.Concat(components.Previews(), screens())
+	return slices.Concat(components.Previews(), screens.Previews(), apps())
 }
 
 // Matching gives the previews whose name starts with this.

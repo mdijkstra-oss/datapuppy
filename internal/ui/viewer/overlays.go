@@ -68,27 +68,19 @@ func (m *Model) toggleColumn(name string) {
 	m.place().column = min(m.place().column, len(m.allColumns())-1)
 }
 
-func (m *Model) overlay() string {
-	switch m.focus {
-	case onHelp:
-		return components.Help{Width: 62, Keys: allKeys}.View()
-	case onColumns:
-		const widest, most, around = 66, 16, 10
-		var items []components.Item
-		for _, name := range m.picker.names() {
-			f := m.fieldNamed(name)
-			item := components.Item{Name: name, Kind: string(f.Type), On: slices.Contains(m.tabs.Open().Columns, name)}
-			if len(f.Top) > 0 {
-				item.Example = f.Top[0].Text
-			}
-			items = append(items, item)
+func (m *Model) columnPicker() *components.Picker {
+	var items []components.Item
+	for _, name := range m.picker.names() {
+		f := m.fieldNamed(name)
+		item := components.Item{Name: name, Kind: string(f.Type), On: slices.Contains(m.tabs.Open().Columns, name)}
+		if len(f.Top) > 0 {
+			item.Example = f.Top[0].Text
 		}
-		return components.Picker{
-			Width: min(widest, m.inner()), Height: max(3, min(most, m.height-around)), Title: "columns", Hint: "type to find a field",
-			Typed: m.picker.typed, Items: items, Selected: m.picker.selected, Nothing: "no field like that",
-		}.View()
-	default:
-		return ""
+		items = append(items, item)
+	}
+	return &components.Picker{
+		Title: "columns", Hint: "type to find a field", Typed: m.picker.typed,
+		Items: items, Selected: m.picker.selected, Nothing: "no field like that",
 	}
 }
 
@@ -99,7 +91,7 @@ type brush struct {
 }
 
 func (m *Model) startBrush() {
-	if len(m.parts) == 0 || m.chartHeight() == 0 {
+	if len(m.parts) == 0 || m.layout().ChartHeight == 0 {
 		return
 	}
 	last := len(m.parts) - 1

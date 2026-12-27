@@ -34,49 +34,33 @@ var (
 	small = size{80, 28}
 )
 
-// screens get there like a user would. In the steps, "type:abc" types text,
-// "live:3" lets three lines arrive, and anything else is a key.
-func screens() []components.Preview {
+// apps use the real app with a sample log, and get there like a user would. In the
+// steps, "type:abc" types text, "live:3" lets three lines arrive, and anything else
+// is a key.
+func apps() []components.Preview {
 	filters := []string{"type:/age>=30", "enter", "type:service=ch", "enter", "type:-region=eu", "enter", "type:level>=warn", "enter"}
 	and := func(steps []string, more ...string) []string { return slices.Concat(steps, more) }
 	period := slices.Concat([]string{"h"}, slices.Repeat([]string{"left"}, 46), []string{"space"}, slices.Repeat([]string{"left"}, 9))
 	return []components.Preview{
-		screen("list", "Everything, following new events", large),
-		screen("live", "New events arrived: dots and counts on the other tabs", large, "live:12"),
-		screen("scrolled", "New events while scrolled down: the place is kept, with a badge", large, "down", "down", "down", "live:4"),
-		screen("paused", "Paused: events wait and are counted", large, "space", "live:5"),
-		screen("field", "Picking a field", large, "type:/a"),
-		screen("operator", "Picking an operator, by type of field", large, "type:/age", "enter"),
-		screen("number", "Picking a number, with its range and spread", large, "type:/age>=3"),
-		screen("value", "Picking a value, with counts and matches before accepting", large, "type:/age>=30", "enter", "type:service=ch"),
-		screen("wrong-value", "A value that does not fit the field", large, "type:/age>abc", "enter"),
-		screen("word", "Typing a word that is not a field", large, "type:/timeout"),
-		screen("word-found", "Searching a word, marked in the message", large, "type:/timeout", "enter", "enter"),
-		screen("pills", "Several filters, one excluding", large, and(filters, "enter")...),
-		screen("pill-selected", "Stepping into the pills", large, and(filters, "left", "left")...),
-		screen("nothing", "Nothing found, with a way out", large, "type:/zebra", "enter", "enter"),
-		screen("sorted", "Sorted by a column", large, "right", "right", "right", "right", "right", "s"),
-		screen("errors", "The errors tab", large, "2"),
-		screen("event", "An event opened", large, "2", "down", "down", "enter", "down", "down"),
-		screen("chart-range", "Selecting a time range", large, period...),
-		screen("chart-zoomed", "Filtered to that range", large, and(period, "enter")...),
-		screen("columns", "Choosing columns", large, "c", "down", "down", "down", "space"),
-		screen("relative-time", "Relative time", large, "t"),
-		screen("full-time", "Full time", large, "t", "t"),
-		screen("new-tab", "A new tab, ready to filter", large, "n"),
-		screen("rename-tab", "Renaming a tab", large, "r", "type: today"),
-		screen("keys", "All keys", large, "?"),
-		screen("small-list", "The list in a small window", small),
-		screen("small-pills", "Filters wrap over two lines", small, and(filters, "enter")...),
-		screen("small-event", "An event takes the whole width", small, "2", "enter"),
-		{Name: "screen/too-small", Shows: "A window without enough room", Draw: func() string { return newPlayer(size{50, 12}).view() }},
-		{Name: "screen/waiting", Shows: "A log without lines yet", Draw: func() string { return newPlayer(small).view() }},
-		{Name: "screen/stopped", Shows: "Reading failed", Draw: func() string {
+		app("live", "New events arrived: dots and counts on the other tabs", large, "live:12"),
+		app("scrolled", "New events while scrolled down: the place is kept, with a badge", large, "down", "down", "down", "live:4"),
+		app("value", "Picking a value, with counts and matches before accepting", large, "type:/age>=30", "enter", "type:service=ch"),
+		app("wrong-value", "A value that does not fit the field", large, "type:/age>abc", "enter"),
+		app("pills", "Several filters, one excluding", large, and(filters, "enter")...),
+		app("pill-selected", "Stepping into the pills", large, and(filters, "left", "left")...),
+		app("nothing", "Nothing found, with a way out", large, "type:/zebra", "enter", "enter"),
+		app("sorted", "Sorted by a column", large, "right", "right", "right", "right", "right", "s"),
+		app("event", "An event opened", large, "2", "down", "down", "enter", "down", "down"),
+		app("chart-zoomed", "Filtered to that range", large, and(period, "enter")...),
+		app("columns", "Choosing columns", large, "c", "down", "down", "down", "space"),
+		app("small-pills", "Filters wrap over two lines", small, and(filters, "enter")...),
+		{Name: "app/waiting", Shows: "A log without lines yet", Draw: func() string { return newPlayer(small).view() }},
+		{Name: "app/stopped", Shows: "Reading failed", Draw: func() string {
 			p := newPlayer(small)
 			p.send(viewer.EndedMsg{Err: errors.New("permission denied")})
 			return p.view()
 		}},
-		{Name: "screen/messy", Shows: "Long and multi-line messages, no level, nested and mixed values", Draw: func() string {
+		{Name: "app/messy", Shows: "Long and multi-line messages, no level, nested and mixed values", Draw: func() string {
 			p := newPlayer(large)
 			p.arrive(true, messy...)
 			p.wait()
@@ -92,8 +76,8 @@ var messy = []string{
 	`{"ts":"2026-12-27T16:58:02Z","msg":"no level here","http":{"status":404,"took_ms":3}}`,
 }
 
-func screen(name, shows string, window size, steps ...string) components.Preview {
-	return components.Preview{Name: "screen/" + name, Shows: shows, Draw: func() string {
+func app(name, shows string, window size, steps ...string) components.Preview {
+	return components.Preview{Name: "app/" + name, Shows: shows, Draw: func() string {
 		p := newPlayer(window)
 		p.arrive(true, slices.Collect(strings.Lines(events))...)
 		p.play("n", "type:level=error", "enter", "enter",

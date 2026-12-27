@@ -28,10 +28,10 @@ func (m *Model) fieldsOf(line query.Line) []string {
 	return append(plain, nested...)
 }
 
-func (m *Model) detailPanel(height int) components.Details {
+func (m *Model) detailPanel() components.Details {
 	line, says, _ := m.selected()
 	d := components.Details{
-		Width: m.detailWidth(), Height: height, Title: "event", Focused: m.focus == onDetails, Text: says.Message,
+		Title: "event", Focused: m.focus == onDetails, Text: says.Message,
 		Tone: toneOf(says.Severity), Selected: m.field, Nothing: "This line has no other fields", Note: "no time",
 	}
 	if says.Severity != schema.Unknown {

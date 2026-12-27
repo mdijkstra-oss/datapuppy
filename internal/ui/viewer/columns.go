@@ -28,7 +28,6 @@ const (
 )
 
 const (
-	columnGap      = 2
 	levelWidth     = 5
 	leastMessage   = 26
 	widestColumn   = 22
@@ -77,8 +76,8 @@ func (m *Model) columnWidth(at int) int {
 // visible gives the columns that fit, by their place in allColumns. The time and
 // level stay, the rest scrolls sideways. hidden counts the ones off to the right.
 func (m *Model) visible() (columns []int, hidden int) {
-	if columns, hidden = m.fitting(m.tableWidth()); hidden > 0 {
-		columns, hidden = m.fitting(m.tableWidth() - components.MoreWidth)
+	if columns, hidden = m.fitting(m.layout().TableWidth); hidden > 0 {
+		columns, hidden = m.fitting(m.layout().TableWidth - components.MoreWidth)
 	}
 	return columns, hidden
 }
@@ -86,17 +85,17 @@ func (m *Model) visible() (columns []int, hidden int) {
 func (m *Model) fitting(width int) (columns []int, hidden int) {
 	first := min(messageColumn+m.place().first, len(m.allColumns())-1)
 	const mark = 2
-	left := width - mark - m.timeWidth() - columnGap - levelWidth - columnGap - m.columnWidth(first)
+	left := width - mark - m.timeWidth() - components.ColumnGap - levelWidth - components.ColumnGap - m.columnWidth(first)
 	kept := map[int]bool{}
 	for _, at := range m.important() {
-		if need := m.columnWidth(at) + columnGap; at > first && need <= left {
+		if need := m.columnWidth(at) + components.ColumnGap; at > first && need <= left {
 			kept[at] = true
 			left -= need
 		}
 	}
 	columns = []int{timeColumn, levelColumn, first}
 	for at := first + 1; at < len(m.allColumns()); at++ {
-		need := m.columnWidth(at) + columnGap
+		need := m.columnWidth(at) + components.ColumnGap
 		switch {
 		case kept[at]:
 			columns = append(columns, at)
@@ -145,18 +144,18 @@ func (m *Model) pickColumn(by int) {
 	}
 }
 
-func (m *Model) table(height int) components.Table {
+func (m *Model) table() components.Table {
 	tab, at := m.tabs.Open(), m.place()
 	columns, hidden := m.visible()
 	t := components.Table{
-		Width: m.tableWidth(), Height: height, Focused: m.focus == onTable, Before: at.first > 0, After: hidden,
+		Focused: m.focus == onTable, Before: at.first > 0, After: hidden,
 		Columns: m.headings(columns, hidden), Empty: m.empty(), BadgeAt: 2,
 	}
 	if tab.Above > 0 && columns[2] == messageColumn {
 		t.Badge = "↑ " + components.Thousands(tab.Above) + " new"
 	}
 	cells := m.cellsOf(columns)
-	for i := at.offset; i < min(len(tab.Places), at.offset+height-1); i++ {
+	for i := at.offset; i < min(len(tab.Places), at.offset+m.page()); i++ {
 		says := m.tabs.Explain(tab.Places[i])
 		t.Rows = append(t.Rows, components.Row{
 			Cells: cells(m.tabs.Line(tab.Places[i]), says), Tone: toneOf(says.Severity), Alert: says.Severity >= schema.Warn,
@@ -168,7 +167,7 @@ func (m *Model) table(height int) components.Table {
 
 func (m *Model) headings(columns []int, hidden int) []components.Column {
 	q, all := m.tabs.Open().Query, m.allColumns()
-	left := m.tableWidth() - 2 - columnGap*(len(columns)-1)
+	left := m.layout().TableWidth - 2 - components.ColumnGap*(len(columns)-1)
 	if hidden > 0 {
 		left -= components.MoreWidth
 	}

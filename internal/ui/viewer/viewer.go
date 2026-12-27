@@ -167,7 +167,7 @@ func (m *Model) keepingPlace(change func()) {
 
 // look works out what is slow to know, so that drawing stays quick.
 func (m *Model) look() {
-	m.parts = m.tabs.OverTime(m.inner())
+	m.parts = m.tabs.OverTime(m.layout().Width)
 	m.without = nil
 	if len(m.tabs.Open().Places) == 0 {
 		m.without = m.tabs.CountWithout()
@@ -199,6 +199,9 @@ func (m *Model) scroll() {
 	at.offset = max(at.offset, tab.Selected-page+1)
 	at.offset = max(0, min(at.offset, len(tab.Places)-page))
 }
+
+// page is how many rows fit.
+func (m *Model) page() int { return m.layout().Rows }
 
 func (m *Model) selected() (query.Line, schema.Explained, bool) {
 	at, ok := m.tabs.SelectedPlace()

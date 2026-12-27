@@ -95,18 +95,18 @@ func filterBarPreviews() []Preview {
 		f.Total = 2948
 		return Preview{"filter-bar/" + name, shows, func() string { view, _, _ := f.View(); return view }}
 	}
-	selected := samplePills()
+	selected := SamplePills()
 	selected[2].Selected = true
 	return []Preview{
 		bar("empty", "No filters", FilterBar{Width: wide, Matches: 2948}),
 		bar("ready", "Focused, nothing typed yet", FilterBar{Width: wide, Focused: true, Matches: 2948,
 			Draft: &Draft{Ghost: "Filter by a field like age, or type any word to search"}}),
 		bar("typing", "Half a filter, and what the suggestion adds", FilterBar{Width: wide, Focused: true, Matches: 1749,
-			Pills: samplePills()[:1], Draft: &Draft{At: 1, Name: "service =", Text: "ch", Ghost: "eckout"}}),
+			Pills: SamplePills()[:1], Draft: &Draft{At: 1, Name: "service =", Text: "ch", Ghost: "eckout"}}),
 		bar("excluding", "Typing a filter that leaves lines out", FilterBar{Width: wide, Focused: true, Matches: 2948,
 			Draft: &Draft{Not: true, Name: "region =", Text: "eu"}}),
-		bar("filled", "Several filters", FilterBar{Width: wide, Matches: 76, Pills: samplePills()}),
+		bar("filled", "Several filters", FilterBar{Width: wide, Matches: 76, Pills: SamplePills()}),
 		bar("pill-selected", "Stepping into the filters", FilterBar{Width: wide, Focused: true, Matches: 76, Pills: selected}),
-		bar("small", "Filters wrap in a small window", FilterBar{Width: narrow, Matches: 76, Pills: samplePills()}),
+		bar("small", "Filters wrap in a small window", FilterBar{Width: narrow, Matches: 76, Pills: SamplePills()}),
 	}
 }
