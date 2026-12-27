@@ -1,0 +1,26 @@
+{
+  "summary": {
+    "lines": 4,
+    "time": "ts",
+    "level": "level",
+    "message": "msg",
+    "columns": ["msg", "error", "status", "port"],
+    "fields": [
+      {"name": "ts", "type": "time", "filters": ["compare"], "lines": 4},
+      {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 4, "top": [{"text": "info", "lines": 3}, {"text": "error", "lines": 1}]},
+      {"name": "service", "type": "text", "filters": ["equals", "contains"], "lines": 4, "top": [{"text": "shop", "lines": 4}]},
+      {"name": "port", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "8080", "lines": 1}]},
+      {"name": "msg", "type": "text", "filters": ["equals", "contains"], "lines": 3, "top": [{"text": "request completed", "lines": 2}, {"text": "request failed", "lines": 1}]},
+      {"name": "status", "type": "number", "filters": ["equals", "compare"], "lines": 3, "top": [{"text": "200", "lines": 2}, {"text": "504", "lines": 1}]},
+      {"name": "error", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "timeout", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "ts": 1798383601.257,
+    "level": "info",
+    "service": "shop",
+    "port": 8080
+  }},
+  "firstTime": "2026-12-27T15:00:01.257Z",
+  "severities": ["info", "info", "error", "info"]
+}

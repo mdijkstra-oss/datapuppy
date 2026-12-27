@@ -1,0 +1,6 @@
+{"level":30,"time":1798383602500,"pid":41,"hostname":"web-1","req":{"id":1,"method":"GET","url":"/products"},"res":{"statusCode":200},"responseTime":12,"msg":"request completed"}
+{"level":30,"time":1798383603750,"pid":41,"hostname":"web-1","req":{"id":2,"method":"POST","url":"/cart","payload":{"items":3}},"res":{"statusCode":201},"responseTime":48,"msg":"request completed"}
+{"level":30,"time":1798383605000,"pid":41,"hostname":"web-1","req":{"id":3,"method":"GET","url":"/products"},"res":{"statusCode":200},"responseTime":9,"msg":"request completed"}
+{"level":40,"time":1798383606250,"pid":41,"hostname":"web-1","req":{"id":4,"method":"GET","url":"/cart"},"res":{"statusCode":404},"responseTime":7,"msg":"request completed"}
+{"level":50,"time":1798383607500,"pid":41,"hostname":"web-1","req":{"id":5,"method":"POST","url":"/orders","payload":{"items":1,"coupon":"WINTER"}},"res":{"statusCode":502},"responseTime":2810,"msg":"request errored"}
+{"level":30,"time":1798383608750,"pid":41,"hostname":"web-1","req":{"id":6,"method":"GET","url":"/products"},"res":{"statusCode":200},"responseTime":11,"msg":"request completed"}

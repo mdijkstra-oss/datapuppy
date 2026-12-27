@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"name": "13:59:59", "file": "api.log", "fields": {"ts": 1798379999}},
+    {"name": "14:00:00", "file": "api.log", "fields": {"ts": 1798380000}},
+    {"name": "no time", "file": "api.log", "fields": {}},
+    {"name": "14:30:00", "file": "mail.log", "fields": {"timestamp": "2026-12-27T14:30:00Z"}},
+    {"name": "15:00:00", "file": "mail.log", "fields": {"timestamp": "2026-12-27T15:00:00Z"}}
+  ],
+  "asks": [
+    {"filters": ["time after 14:00", "time before 15:00"], "found": ["14:30:00", "14:00:00"]},
+    {"filters": ["time after 15:00", "time before 16:00"], "found": ["15:00:00"]}
+  ]
+}

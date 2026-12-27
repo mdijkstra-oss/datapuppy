@@ -1,0 +1,12 @@
+{
+  "lines": [
+    {"name": "excluded value", "fields": {"service": "auth", "text": "ok"}},
+    {"name": "excluded part", "fields": {"service": "api-gateway", "text": "ok"}},
+    {"name": "excluded word", "fields": {"service": "mail", "text": "upstream timeout"}},
+    {"name": "other service", "fields": {"service": "mail", "text": "ok"}},
+    {"name": "no service", "fields": {"text": "ok"}}
+  ],
+  "asks": [
+    {"filters": ["service!=auth", "service!~gate", "-timeout"], "found": ["no service", "other service"]}
+  ]
+}

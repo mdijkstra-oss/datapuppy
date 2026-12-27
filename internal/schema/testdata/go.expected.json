@@ -1,0 +1,43 @@
+{
+  "summary": {
+    "lines": 6,
+    "time": "time",
+    "level": "level",
+    "message": "msg",
+    "columns": ["msg", "region", "http.method", "http.status", "http.duration_ms", "customer.returning", "order.total"],
+    "fields": [
+      {"name": "time", "type": "time", "filters": ["compare"], "lines": 6},
+      {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "INFO", "lines": 3}, {"text": "DEBUG", "lines": 1}]},
+      {"name": "msg", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "order confirmed", "lines": 2}, {"text": "stock checked", "lines": 1}]},
+      {"name": "service", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "orders", "lines": 6}]},
+      {"name": "flags", "type": "list", "filters": ["has"], "lines": 6, "top": [{"text": "eu-tax", "lines": 6}, {"text": "new-checkout", "lines": 2}]},
+      {"name": "order.total", "type": "number", "filters": ["equals", "compare"], "lines": 2, "top": [{"text": "42.5", "lines": 1}, {"text": "12", "lines": 1}]},
+      {"name": "order.deliver_by", "type": "time", "filters": ["compare"], "lines": 2},
+      {"name": "order.products", "type": "list", "lines": 2},
+      {"name": "http.method", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "POST", "lines": 3}, {"text": "GET", "lines": 3}]},
+      {"name": "http.status", "type": "number", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "200", "lines": 3}, {"text": "201", "lines": 2}]},
+      {"name": "http.duration_ms", "type": "number", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "184", "lines": 1}, {"text": "6", "lines": 1}]},
+      {"name": "http.client.country", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "NL", "lines": 4}, {"text": "US", "lines": 2}]},
+      {"name": "customer.returning", "type": "yes/no", "filters": ["equals"], "lines": 6, "top": [{"text": "true", "lines": 4}, {"text": "false", "lines": 2}]},
+      {"name": "region", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "eu-west", "lines": 4}, {"text": "us-east", "lines": 2}]}
+    ]
+  },
+  "first": {"fields": {
+    "time": "2026-12-27T15:00:01.25Z",
+    "level": "INFO",
+    "msg": "order confirmed",
+    "service": "orders",
+    "flags": ["new-checkout", "eu-tax"],
+    "order.total": 42.5,
+    "order.deliver_by": "2026-12-29T18:00:00Z",
+    "order.products": [{"sku": "mug-01", "quantity": 2}, {"sku": "tee-07", "quantity": 1}],
+    "http.method": "POST",
+    "http.status": 201,
+    "http.duration_ms": 184,
+    "http.client.country": "NL",
+    "customer.returning": true,
+    "region": "eu-west"
+  }},
+  "firstTime": "2026-12-27T15:00:01.25Z",
+  "severities": ["info", "debug", "info", "warn", "error", "info"]
+}

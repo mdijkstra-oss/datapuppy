@@ -1,0 +1,19 @@
+{
+  "lines": [
+    {"name": "9", "fields": {"age": 9}},
+    {"name": "18", "fields": {"age": 18}},
+    {"name": "29", "fields": {"age": 29}},
+    {"name": "30", "fields": {"age": 30}},
+    {"name": "35", "fields": {"age": 35}},
+    {"name": "39", "fields": {"age": 39}},
+    {"name": "40", "fields": {"age": 40}},
+    {"name": "41", "fields": {"age": 41}},
+    {"name": "70", "fields": {"age": 70}},
+    {"name": "104", "fields": {"age": 104}},
+    {"name": "unknown", "fields": {"age": "unknown"}},
+    {"name": "no age", "fields": {}}
+  ],
+  "asks": [
+    {"filters": ["age>=30", "age<40"], "found": ["39", "35", "30"]}
+  ]
+}

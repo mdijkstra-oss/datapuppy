@@ -1,0 +1,12 @@
+{
+  "lines": [
+    {"name": "message", "fields": {"msg": "upstream Timeout"}},
+    {"name": "nested", "fields": {"msg": "failed", "error": {"kind": "timeout"}}},
+    {"name": "list", "fields": {"msg": "upstream failed", "tags": ["db", "TIMEOUT"]}},
+    {"name": "field name", "fields": {"msg": "upstream started", "timeout_ms": 30}}
+  ],
+  "asks": [
+    {"filters": ["timeout"], "found": ["list", "nested", "message"]},
+    {"filters": ["timeout", "upstream"], "found": ["list", "message"]}
+  ]
+}

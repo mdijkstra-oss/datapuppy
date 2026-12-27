@@ -1,0 +1,15 @@
+{
+  "lines": [
+    {"name": "api info", "file": "api.log", "fields": {"level": 30}},
+    {"name": "api warning", "file": "api.log", "fields": {"level": 40}},
+    {"name": "api error", "file": "api.log", "fields": {"level": 50}},
+    {"name": "api fatal", "file": "api.log", "fields": {"level": 60}},
+    {"name": "mail debug", "file": "mail.log", "fields": {"severity": "DEBUG"}},
+    {"name": "mail warning", "file": "mail.log", "fields": {"severity": "WARNING"}},
+    {"name": "mail error", "file": "mail.log", "fields": {"severity": "ERROR"}}
+  ],
+  "asks": [
+    {"filters": ["level>=warn"], "found": ["mail error", "mail warning", "api fatal", "api error", "api warning"]},
+    {"filters": ["level=error"], "found": ["mail error", "api error"]}
+  ]
+}

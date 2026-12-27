@@ -1,0 +1,12 @@
+{
+  "lines": [
+    {"name": "slow", "fields": {"tags": ["slow", "db"]}},
+    {"name": "retried", "fields": {"tags": ["db", "retried"]}},
+    {"name": "both", "fields": {"tags": ["retried", "slow"]}},
+    {"name": "neither", "fields": {"tags": ["db", "slowest"]}}
+  ],
+  "asks": [
+    {"filters": ["tags has slow", "tags has retried"], "found": ["both", "retried", "slow"]},
+    {"filters": ["tags !has slow"], "found": ["neither", "retried"]}
+  ]
+}

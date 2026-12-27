@@ -1,0 +1,9 @@
+{
+  "lines": [
+    {"name": "14 minutes ago", "fields": {"time": "2026-12-27T16:46:00Z"}}
+  ],
+  "asks": [
+    {"filters": ["time last 15m"], "found": ["14 minutes ago"]},
+    {"filters": ["time last 15m"], "later": "2m", "found": []}
+  ]
+}

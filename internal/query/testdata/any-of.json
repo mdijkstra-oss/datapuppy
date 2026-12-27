@@ -1,0 +1,12 @@
+{
+  "lines": [
+    {"name": "whole value", "fields": {"service": "Checkout", "region": "eu"}},
+    {"name": "part of the value", "fields": {"service": "product-Search", "region": "eu"}},
+    {"name": "only part of the whole value", "fields": {"service": "checkout-worker", "region": "eu"}},
+    {"name": "other region", "fields": {"service": "checkout", "region": "us"}},
+    {"name": "no service", "fields": {"region": "eu"}}
+  ],
+  "asks": [
+    {"filters": ["service=checkout", "service~search", "region=eu"], "found": ["part of the value", "whole value"]}
+  ]
+}

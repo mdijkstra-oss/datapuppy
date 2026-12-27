@@ -1,0 +1,14 @@
+{
+  "lines": [
+    {"name": "info at :02", "file": "api.log", "fields": {"ts": 1798380002, "level": 30}},
+    {"name": "error at :03", "file": "mail.log", "fields": {"timestamp": "2026-12-27T14:00:03Z", "severity": "ERROR"}},
+    {"name": "error at :01", "file": "api.log", "fields": {"ts": 1798380001, "level": 50}},
+    {"name": "info at :02, arrived later", "file": "mail.log", "fields": {"timestamp": "2026-12-27T14:00:02Z", "severity": "INFO"}},
+    {"name": "neither", "file": "api.log", "fields": {}}
+  ],
+  "asks": [
+    {"found": ["error at :03", "info at :02, arrived later", "info at :02", "error at :01", "neither"]},
+    {"sort": "level", "found": ["error at :03", "error at :01", "info at :02, arrived later", "info at :02", "neither"]},
+    {"sort": "level", "ascending": true, "found": ["info at :02, arrived later", "info at :02", "error at :03", "error at :01", "neither"]}
+  ]
+}

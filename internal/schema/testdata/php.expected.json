@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "lines": 4,
+    "time": "datetime",
+    "level": "level_name",
+    "message": "message",
+    "columns": ["message", "channel", "context.status", "context.attempt"],
+    "fields": [
+      {"name": "message", "type": "text", "filters": ["equals", "contains"], "lines": 4, "top": [{"text": "page shown", "lines": 1}, {"text": "voucher expired", "lines": 1}]},
+      {"name": "context.status", "type": "number", "filters": ["equals", "compare"], "lines": 2, "top": [{"text": "200", "lines": 1}, {"text": "410", "lines": 1}]},
+      {"name": "level", "type": "number", "filters": ["equals", "compare"], "lines": 4, "top": [{"text": "200", "lines": 2}, {"text": "250", "lines": 1}]},
+      {"name": "level_name", "type": "level", "filters": ["equals", "compare"], "lines": 4, "top": [{"text": "INFO", "lines": 2}, {"text": "NOTICE", "lines": 1}]},
+      {"name": "channel", "type": "text", "filters": ["equals", "contains"], "lines": 4, "top": [{"text": "web", "lines": 2}, {"text": "jobs", "lines": 2}]},
+      {"name": "datetime", "type": "time", "filters": ["compare"], "lines": 4},
+      {"name": "context.attempt", "type": "number", "filters": ["equals", "compare"], "lines": 2, "top": [{"text": "1", "lines": 1}, {"text": "3", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "message": "page shown",
+    "context.status": 200,
+    "level": 200,
+    "level_name": "INFO",
+    "channel": "web",
+    "datetime": "2026-12-27T16:00:01.250000+01:00"
+  }},
+  "firstTime": "2026-12-27T15:00:01.25Z",
+  "severities": ["info", "info", "info", "fatal"]
+}
