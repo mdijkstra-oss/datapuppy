@@ -1,0 +1,39 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        logs:
+          list-mode: lax
+          files: ["**/internal/logs/**"]
+          allow:
+            - structured-logs-tui/internal/logs
+          deny:
+            - pkg: structured-logs-tui
+              desc: logs imports no other package of this project
+        source:
+          list-mode: lax
+          files: ["**/internal/source/**"]
+          allow:
+            - structured-logs-tui/internal/source
+            - structured-logs-tui/internal/logs
+          deny:
+            - pkg: structured-logs-tui
+              desc: source may import only logs
+        cmd:
+          list-mode: lax
+          files: ["**/cmd/**"]
+          allow:
+            - structured-logs-tui/internal/source
+          deny:
+            - pkg: structured-logs-tui
+              desc: the command may import only source
+        no-rule-yet:
+          list-mode: lax
+          files: ["**", "!**/internal/logs/**", "!**/internal/source/**", "!**/cmd/**"]
+          deny:
+            - pkg: structured-logs-tui
+              desc: add a rule for this package first
