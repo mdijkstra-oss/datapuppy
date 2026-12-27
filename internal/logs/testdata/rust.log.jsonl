@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-27T15:00:01.250000Z","level":"INFO","fields":{"message":"search finished","hits":24},"target":"shop::search"}
+{"timestamp":"2026-12-27T15:00:02.500000Z","level":"DEBUG","fields":{"message":"cache read","hits":3},"target":"shop::cache"}
+{"timestamp":"2026-12-27T15:00:03.750000Z","level":"WARN","fields":{"message":"nothing found","hits":0},"target":"shop::search"}
+{"timestamp":"2026-12-27T15:00:05.000000Z","level":"ERROR","fields":{"message":"cache is gone","hits":0},"target":"shop::cache"}

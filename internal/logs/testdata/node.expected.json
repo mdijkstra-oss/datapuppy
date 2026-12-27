@@ -4,7 +4,7 @@
     "time": "time",
     "level": "level",
     "message": "msg",
-    "columns": ["msg", "req.method", "req.url", "res.statusCode", "responseTime"],
+    "columns": ["msg", "responseTime", "req.method", "req.url", "res.statusCode"],
     "fields": [
       {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "30", "lines": 4}, {"text": "40", "lines": 1}]},
       {"name": "time", "type": "time", "filters": ["compare"], "lines": 6},

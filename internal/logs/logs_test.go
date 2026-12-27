@@ -14,7 +14,8 @@ import (
 )
 
 // Each case reads testdata/<name>.log.jsonl and expects testdata/<name>.expected.json.
-// The node, go and python logs were written by pino, log/slog and python-json-logger.
+// The node, go, python, php and rust logs were written by pino, log/slog,
+// python-json-logger, Monolog and tracing-subscriber.
 func TestExplainsLogs(t *testing.T) {
 	cases := []string{
 		// 🎬 Given the log of a Node service that writes levels as numbers and times as
@@ -24,11 +25,14 @@ func TestExplainsLogs(t *testing.T) {
 		//    and the payload fields are listed by their full name with how many lines have them
 		"node",
 
-		// 🎬 Given the log of a Go service that writes levels as words and nests its fields,
-		//    including a list of feature flags and a list of ordered products
+		// 🎬 Given the log of a Go service with nested fields, lists, a rarely used field
+		//    and one that is always null
 		// ⚡ When someone asks what is in it
-		// 🎯 Then every field has a type and the ways it can be filtered,
-		//    and each flag and product can still be opened separately
+		// 🎯 Then every field has a type and its filters, except a list of objects, which has
+		//    no simple value to filter on, and each item in a list can still be opened.
+		//    The null field is not listed. The useful fields are suggested as columns, best
+		//    first: the message, then top-level fields, then nested ones, but none three deep.
+		//    The rarely used field comes last
 		"go",
 
 		// 🎬 Given the log of a Python service with its own names for time, level and message,
@@ -38,25 +42,35 @@ func TestExplainsLogs(t *testing.T) {
 		//    and the lines that are not JSON are ignored
 		"python",
 
-		// 🎬 Given a duration that is a number on nearly every line and "N/A" on a rare one
-		// ⚡ When someone asks how it can be filtered
-		// 🎯 Then it can be compared as a number, and the odd values are counted
-		"rare-odd-value",
+		// 🎬 Given the log of a PHP service that writes each level as its own number and as
+		//    a name, and times one hour ahead of UTC
+		// ⚡ When someone asks what is in it
+		// 🎯 Then the name is the level, the number is not suggested as a column,
+		//    and the times are the right moment
+		"php",
 
-		// 🎬 Given a customer that is often a number and often text
-		// ⚡ When someone asks how it can be filtered
-		// 🎯 Then it can only be filtered as text
-		"mixed-values",
+		// 🎬 Given the log of a Rust service that nests its message
+		// ⚡ When someone asks what is in it
+		// 🎯 Then the nested message is found
+		"rust",
+
+		// 🎬 Given a duration that is "N/A" on a rare line, and a customer that is a number
+		//    on half of the lines and text on the others
+		// ⚡ When someone asks how they can be filtered
+		// 🎯 Then the duration compares as a number, with the odd value counted,
+		//    and the customer can only be filtered as text
+		"odd-values",
 
 		// 🎬 Given a game log where "level" is the level of the player, from 1 to 80
 		// ⚡ When someone asks what is in it
 		// 🎯 Then it is a normal number, and the log has no log level
 		"player-level",
 
-		// 🎬 Given an order ID that is as large as a timestamp
+		// 🎬 Given an order ID that would be a valid time, and a payment ID so long that
+		//    computers normally round it
 		// ⚡ When someone asks what is in it
-		// 🎯 Then it is a normal number with every digit intact, and not a time
-		"large-order-id",
+		// 🎯 Then both are normal numbers with every digit intact, and the log has no time
+		"large-ids",
 	}
 	for _, name := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -66,38 +80,32 @@ func TestExplainsLogs(t *testing.T) {
 			records := addAll(log, lines)
 			summary := log.Summary(2)
 
-			require.NotEmpty(t, records, "no line was understood")
-			actual := explanation{Summary: summary, First: records[0]}
-			actual.FirstTime, _ = ParseTime(records[0].Fields[summary.Time])
-			if summary.Level != "" {
-				for _, r := range records {
-					actual.Severities = append(actual.Severities, severityNames[ParseSeverity(r.Fields[summary.Level])])
-				}
-			}
-			assert.Equal(t, expected, actual)
+			assert.Equal(t, expected, explain(t, summary, records))
 		})
 	}
 }
 
 func TestKeepsLearningWhileLinesArrive(t *testing.T) {
-	// 🎬 Given a stream that has delivered only one line, and is already explained
+	// 🎬 Given a stream with only a startup line so far, which has a level but no message
 	lines := readLog(t, "stream")
 	log := New()
-	addAll(log, lines[:1])
-	assert.Equal(t, readExpected(t, "stream-after-1-line").Summary, log.Summary(2))
+	records := addAll(log, lines[:1])
+	assert.Equal(t, readExpected(t, "stream-after-1-line"), explain(t, log.Summary(2), records))
 
-	// ⚡ When more lines arrive, with a new field and new values
-	addAll(log, lines[1:])
+	// ⚡ When normal lines arrive
+	records = append(records, addAll(log, lines[1:])...)
 
-	// 🎯 Then asking again gives an answer based on all lines so far,
-	//    including the suggested columns
-	assert.Equal(t, readExpected(t, "stream-after-3-lines").Summary, log.Summary(2))
+	// 🎯 Then the message and the new fields are found, the suggested columns are based on
+	//    all lines so far, and times in seconds are read to the millisecond
+	assert.Equal(t, readExpected(t, "stream-after-4-lines"), explain(t, log.Summary(2), records))
 }
 
 func TestSortsByWhatTheValuesMean(t *testing.T) {
 	missing := Record{Fields: map[string]any{}}
 	duration := func(v any) Record { return Record{Fields: map[string]any{"duration": v}} }
 	level := func(v any) Record { return Record{Fields: map[string]any{"level": v}} }
+	at := func(v any) Record { return Record{Fields: map[string]any{"at": v}} }
+	city := func(v any) Record { return Record{Fields: map[string]any{"city": v}} }
 
 	cases := []struct {
 		name     string
@@ -126,6 +134,26 @@ func TestSortsByWhatTheValuesMean(t *testing.T) {
 			up:      []Record{level("debug"), level("info"), level("warn"), level("error")},
 			down:    []Record{level("error"), level("warn"), level("info"), level("debug")},
 		},
+		{
+			// 🎬 Given times from places with different clocks
+			// ⚡ When the lines are sorted by time, up and then down
+			// 🎯 Then they follow the actual moment, not the text
+			name:    "times go by the actual moment",
+			field:   Field{Name: "at", Type: Time},
+			records: []Record{at("2026-12-27T15:00:02Z"), at("2026-12-27T10:00:03-05:00"), at("2026-12-27T16:00:01+01:00")},
+			up:      []Record{at("2026-12-27T16:00:01+01:00"), at("2026-12-27T15:00:02Z"), at("2026-12-27T10:00:03-05:00")},
+			down:    []Record{at("2026-12-27T10:00:03-05:00"), at("2026-12-27T15:00:02Z"), at("2026-12-27T16:00:01+01:00")},
+		},
+		{
+			// 🎬 Given texts, some with capitals and some without
+			// ⚡ When the lines are sorted by that text, up and then down
+			// 🎯 Then they go by alphabet, ignoring capitals
+			name:    "text ignores capitals",
+			field:   Field{Name: "city", Type: Text},
+			records: []Record{city("Zwolle"), city("amsterdam"), city("Leiden")},
+			up:      []Record{city("amsterdam"), city("Leiden"), city("Zwolle")},
+			down:    []Record{city("Zwolle"), city("Leiden"), city("amsterdam")},
+		},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -146,6 +174,19 @@ type explanation struct {
 	First      Record    `json:"first"`      // the first line, with its values as they were logged
 	FirstTime  time.Time `json:"firstTime"`  // when the first line was logged
 	Severities []string  `json:"severities"` // of every line
+}
+
+func explain(t *testing.T, summary Summary, records []Record) explanation {
+	t.Helper()
+	require.NotEmpty(t, records, "no line was understood")
+	e := explanation{Summary: summary, First: records[0]}
+	e.FirstTime, _ = ParseTime(records[0].Fields[summary.Time])
+	if summary.Level != "" {
+		for _, r := range records {
+			e.Severities = append(e.Severities, severityNames[ParseSeverity(r.Fields[summary.Level])])
+		}
+	}
+	return e
 }
 
 var severityNames = map[Severity]string{

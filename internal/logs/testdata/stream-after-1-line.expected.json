@@ -3,14 +3,21 @@
     "lines": 1,
     "time": "ts",
     "level": "level",
-    "message": "msg",
-    "columns": ["msg", "service", "status"],
+    "message": "",
+    "columns": ["service", "port"],
     "fields": [
       {"name": "ts", "type": "time", "filters": ["compare"], "lines": 1},
       {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "info", "lines": 1}]},
-      {"name": "msg", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "request completed", "lines": 1}]},
       {"name": "service", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "shop", "lines": 1}]},
-      {"name": "status", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "200", "lines": 1}]}
+      {"name": "port", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "8080", "lines": 1}]}
     ]
-  }
+  },
+  "first": {"fields": {
+    "ts": 1798383601.257,
+    "level": "info",
+    "service": "shop",
+    "port": 8080
+  }},
+  "firstTime": "2026-12-27T15:00:01.257Z",
+  "severities": ["info"]
 }
