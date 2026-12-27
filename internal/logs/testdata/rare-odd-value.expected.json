@@ -1,0 +1,15 @@
+{
+  "summary": {
+    "lines": 20,
+    "time": "",
+    "level": "",
+    "message": "",
+    "columns": ["duration"],
+    "fields": [
+      {"name": "duration", "type": "number", "filters": ["equals", "compare"], "lines": 20, "odd": 1, "top": [{"text": "120", "lines": 19}, {"text": "N/A", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "duration": 120
+  }}
+}

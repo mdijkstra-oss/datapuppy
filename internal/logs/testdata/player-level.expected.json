@@ -1,0 +1,17 @@
+{
+  "summary": {
+    "lines": 3,
+    "time": "",
+    "level": "",
+    "message": "",
+    "columns": ["player", "level"],
+    "fields": [
+      {"name": "player", "type": "text", "filters": ["equals", "contains"], "lines": 3, "top": [{"text": "Ada", "lines": 2}, {"text": "Bo", "lines": 1}]},
+      {"name": "level", "type": "number", "filters": ["equals", "compare"], "lines": 3, "top": [{"text": "1", "lines": 1}, {"text": "34", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "player": "Ada",
+    "level": 1
+  }}
+}

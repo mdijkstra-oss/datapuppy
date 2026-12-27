@@ -1,0 +1,16 @@
+{
+  "summary": {
+    "lines": 1,
+    "time": "ts",
+    "level": "level",
+    "message": "msg",
+    "columns": ["msg", "service", "status"],
+    "fields": [
+      {"name": "ts", "type": "time", "filters": ["compare"], "lines": 1},
+      {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "info", "lines": 1}]},
+      {"name": "msg", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "request completed", "lines": 1}]},
+      {"name": "service", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "shop", "lines": 1}]},
+      {"name": "status", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "200", "lines": 1}]}
+    ]
+  }
+}

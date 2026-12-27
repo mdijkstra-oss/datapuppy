@@ -1,0 +1,17 @@
+{
+  "summary": {
+    "lines": 3,
+    "time": "ts",
+    "level": "level",
+    "message": "msg",
+    "columns": ["msg", "error", "status"],
+    "fields": [
+      {"name": "ts", "type": "time", "filters": ["compare"], "lines": 3},
+      {"name": "level", "type": "level", "filters": ["equals", "compare"], "lines": 3, "top": [{"text": "info", "lines": 2}, {"text": "error", "lines": 1}]},
+      {"name": "msg", "type": "text", "filters": ["equals", "contains"], "lines": 3, "top": [{"text": "request completed", "lines": 2}, {"text": "request failed", "lines": 1}]},
+      {"name": "service", "type": "text", "filters": ["equals", "contains"], "lines": 3, "top": [{"text": "shop", "lines": 3}]},
+      {"name": "status", "type": "number", "filters": ["equals", "compare"], "lines": 3, "top": [{"text": "200", "lines": 2}, {"text": "504", "lines": 1}]},
+      {"name": "error", "type": "text", "filters": ["equals", "contains"], "lines": 1, "top": [{"text": "timeout", "lines": 1}]}
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "lines": 6,
+    "time": "asctime",
+    "level": "levelname",
+    "message": "message",
+    "columns": ["message", "error", "name", "model", "latency_ms"],
+    "fields": [
+      {"name": "asctime", "type": "time", "filters": ["compare"], "lines": 6},
+      {"name": "levelname", "type": "level", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "INFO", "lines": 3}, {"text": "WARNING", "lines": 1}]},
+      {"name": "name", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "shop.api", "lines": 4}, {"text": "shop.ranker", "lines": 2}]},
+      {"name": "message", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "products ranked", "lines": 3}, {"text": "profile is too small, using popular products", "lines": 1}]},
+      {"name": "model", "type": "text", "filters": ["equals", "contains"], "lines": 5, "top": [{"text": "ranker-v2", "lines": 3}, {"text": "cold-start", "lines": 2}]},
+      {"name": "latency_ms", "type": "number", "filters": ["equals", "compare"], "lines": 5, "top": [{"text": "31", "lines": 1}, {"text": "28", "lines": 1}]},
+      {"name": "error", "type": "text", "filters": ["equals", "contains"], "lines": 2, "top": [{"text": "expected 384 values, got 383", "lines": 1}, {"text": "all models failed to load", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "asctime": "2026-12-27 15:00:01,250",
+    "levelname": "INFO",
+    "name": "shop.api",
+    "message": "products ranked",
+    "model": "ranker-v2",
+    "latency_ms": 31
+  }},
+  "firstTime": "2026-12-27T15:00:01.25Z",
+  "severities": ["info", "info", "warn", "error", "info", "fatal"]
+}

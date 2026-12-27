@@ -1,0 +1,3 @@
+{"ts":1798383601.25,"level":"info","msg":"request completed","service":"shop","status":200}
+{"ts":1798383602.5,"level":"error","msg":"request failed","service":"shop","status":504,"error":"timeout"}
+{"ts":1798383603.75,"level":"info","msg":"request completed","service":"shop","status":200}
