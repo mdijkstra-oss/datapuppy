@@ -1,4 +1,0 @@
-{"message":"page shown","context":{"status":200},"level":200,"level_name":"INFO","channel":"web","datetime":"2026-12-27T16:00:01.250000+01:00","extra":{}}
-{"message":"voucher expired","context":{"status":410},"level":250,"level_name":"NOTICE","channel":"web","datetime":"2026-12-27T16:00:02.500000+01:00","extra":{}}
-{"message":"mail sent","context":{"attempt":1},"level":200,"level_name":"INFO","channel":"jobs","datetime":"2026-12-27T16:00:03.750000+01:00","extra":{}}
-{"message":"mail server is gone","context":{"attempt":3},"level":600,"level_name":"EMERGENCY","channel":"jobs","datetime":"2026-12-27T16:00:05.000000+01:00","extra":{}}

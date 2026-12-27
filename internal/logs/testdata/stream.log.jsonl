@@ -1,4 +1,0 @@
-{"ts":1798383601.257,"level":"info","service":"shop","port":8080}
-{"ts":1798383602.5,"level":"info","msg":"request completed","service":"shop","status":200}
-{"ts":1798383603.75,"level":"error","msg":"request failed","service":"shop","status":504,"error":"timeout"}
-{"ts":1798383605,"level":"info","msg":"request completed","service":"shop","status":200}

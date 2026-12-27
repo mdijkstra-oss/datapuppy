@@ -2,17 +2,19 @@ package schema
 
 import (
 	"encoding/json"
+	"unicode/utf8"
 
 	"github.com/caio/go-tdigest/v4"
 )
 
 // field is what was learned about one field.
 type field struct {
-	name  string
-	words []string
-	lines int
-	fits  map[Type]int // how many values can be read as each type
-	texts *tally
+	name    string
+	words   []string
+	lines   int
+	longest int
+	fits    map[Type]int // how many values can be read as each type
+	texts   *tally
 
 	digest *tdigest.TDigest // of the numbers, nil while texts still has them all
 }
@@ -46,6 +48,7 @@ func (f *field) learn(value any) {
 		}
 	}
 	text, _ := textOf(value)
+	f.longest = max(f.longest, utf8.RuneCountInString(text))
 	f.texts.add(text)
 }
 

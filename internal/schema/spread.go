@@ -82,3 +82,30 @@ func newDigest() *tdigest.TDigest {
 	}
 	return digest
 }
+
+// Bars counts the lines in equal steps from the lowest to the highest value.
+func (s *Spread) Bars(count int) []int {
+	bars := make([]int, max(0, count))
+	low, high := s.At(0), s.At(1)
+	if count < 1 {
+		return bars
+	}
+	add := func(number float64, lines int) {
+		place := 0
+		if high > low {
+			place = min(count-1, int((number-low)/(high-low)*float64(count)))
+		}
+		bars[place] += lines
+	}
+	if s.digest == nil {
+		for _, n := range s.exact {
+			add(n.number, n.lines)
+		}
+		return bars
+	}
+	const samples = 2000
+	for i := range samples {
+		add(s.At((float64(i)+.5)/samples), 1)
+	}
+	return bars
+}

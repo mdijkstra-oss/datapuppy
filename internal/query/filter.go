@@ -68,3 +68,17 @@ func opsFor(t schema.Type) []Op {
 		return []Op{Equals, IsNot, Contains, Lacks}
 	}
 }
+
+// Symbol is how a comparison is shown.
+func (o Op) Symbol() string {
+	switch o {
+	case IsNot:
+		return "≠"
+	case AtLeast:
+		return "≥"
+	case AtMost:
+		return "≤"
+	default:
+		return string(o)
+	}
+}

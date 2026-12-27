@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"structured-logs-tui/internal/logs"
+	"structured-logs-tui/internal/schema"
 )
 
 func TestFollowsAFile(t *testing.T) {
@@ -93,28 +93,18 @@ func TestFollowsAFolder(t *testing.T) {
 		// 🎯 Then the lines of both arrive as one log, each with its own time, level,
 		//    message and file name, and the text file is skipped
 		assert.Equal(t, []Line{
-			{
-				File:     "api.log",
-				Time:     time.Date(2026, 12, 27, 15, 0, 1, 0, time.UTC),
-				Level:    "30",
-				Severity: logs.Info,
-				Message:  "page shown",
-				Record: logs.Record{Fields: map[string]any{
-					"ts": json.Number("1798383601"), "level": json.Number("30"), "msg": "page shown", "path": "/cart",
-				}},
-			},
-			{
-				File:     "mail.log",
-				Time:     time.Date(2026, 12, 27, 15, 0, 2, 0, time.UTC),
-				Level:    "ERROR",
-				Severity: logs.Error,
-				Message:  "mail failed",
-				Record: logs.Record{Fields: map[string]any{
-					"timestamp": "2026-12-27T15:00:02Z", "severity": "ERROR", "message": "mail failed", "attempt": json.Number("3"),
-				}},
-			},
+			{File: "api.log", Record: schema.Record{Fields: map[string]any{
+				"ts": json.Number("1798383601"), "level": json.Number("30"), "msg": "page shown", "path": "/cart",
+			}}},
+			{File: "mail.log", Record: schema.Record{Fields: map[string]any{
+				"timestamp": "2026-12-27T15:00:02Z", "severity": "ERROR", "message": "mail failed", "attempt": json.Number("3"),
+			}}},
 		}, lines)
-		assert.Equal(t, []string{"path", "attempt"}, last.Columns)
+		assert.Equal(t, []schema.Explained{
+			{Time: time.Date(2026, 12, 27, 15, 0, 1, 0, time.UTC), Level: "30", Severity: schema.Info, Message: "page shown"},
+			{Time: time.Date(2026, 12, 27, 15, 0, 2, 0, time.UTC), Level: "ERROR", Severity: schema.Error, Message: "mail failed"},
+		}, explain(last.Summary, lines))
+		assert.Equal(t, []string{"path", "attempt"}, last.Summary.Columns)
 		requireNothingYet(t, stream)
 	})
 
@@ -149,8 +139,8 @@ func TestFollowsAFolder(t *testing.T) {
 
 		// 🎯 Then the new lines arrive as part of the same log,
 		//    and the old lines don't come in again
-		assert.Equal(t, []Line{{File: "api.log", Message: "old", Record: messages("old")[0]}}, old)
-		assert.Equal(t, []Line{{File: "api.log", Message: "new", Record: messages("new")[0]}}, lines)
+		assert.Equal(t, []Line{{File: "api.log", Record: messages("old")[0]}}, old)
+		assert.Equal(t, []Line{{File: "api.log", Record: messages("new")[0]}}, lines)
 		requireNothingYet(t, stream)
 	})
 }
@@ -172,6 +162,23 @@ func TestReadsAPipe(t *testing.T) {
 	assert.Equal(t, received{messages("one"), 1}, whileRunning)
 	requireEnded(t, stream)
 	assert.NoError(t, stream.Err())
+}
+
+func TestExplainsEarlierLinesOnceMoreIsKnown(t *testing.T) {
+	// 🎬 Given a log that starts with lines without a message, so that the first real
+	//    line can't be explained yet
+	path := logFile(t, `{"port":1}`+"\n"+`{"port":2}`+"\n"+`{"level":"error","msg":"no database"}`+"\n")
+	stream, err := Follow(t.Context(), path)
+	require.NoError(t, err)
+	early, first := receiveLines(t, stream, 3)
+	require.Equal(t, schema.Explained{}, explain(first.Summary, early)[2])
+
+	// ⚡ When more normal lines arrive
+	add(t, path, strings.Repeat(`{"level":"info","msg":"retrying"}`+"\n", 3))
+	_, last := receiveLines(t, stream, 3)
+
+	// 🎯 Then that earlier line has its level and message after all
+	assert.Equal(t, schema.Explained{Level: "error", Severity: schema.Error, Message: "no database"}, explain(last.Summary, early)[2])
 }
 
 func TestManyLinesArriveTogether(t *testing.T) {
@@ -200,7 +207,7 @@ func TestAcceptsLogs(t *testing.T) {
 		name    string
 		content string
 		added   string // after the file is opened
-		records []logs.Record
+		records []schema.Record
 	}{
 		{
 			// 🎬 Given a log that starts with some plain text, such as a startup notice
@@ -216,7 +223,7 @@ func TestAcceptsLogs(t *testing.T) {
 			// 🎯 Then they are accepted like any other log
 			name:    "no time, level or message",
 			content: `{"city":"Leiden"}` + "\n",
-			records: []logs.Record{{Fields: map[string]any{"city": "Leiden"}}},
+			records: []schema.Record{{Fields: map[string]any{"city": "Leiden"}}},
 		},
 		{
 			// 🎬 Given a log file that is still empty, because the app has not logged yet
@@ -256,14 +263,14 @@ const patience = 5 * time.Second
 
 // received is what came in, over one or more updates.
 type received struct {
-	Records []logs.Record
+	Records []schema.Record
 	Total   int // lines so far, in the latest update
 }
 
 func receive(t *testing.T, stream *Stream, count int) received {
 	t.Helper()
 	lines, last := receiveLines(t, stream, count)
-	r := received{Total: last.Total}
+	r := received{Total: last.Summary.Lines}
 	for _, line := range lines {
 		r.Records = append(r.Records, line.Record)
 	}
@@ -291,6 +298,14 @@ func next(t *testing.T, stream *Stream) Update {
 	}
 }
 
+func explain(summary schema.Summary, lines []Line) []schema.Explained {
+	var explained []schema.Explained
+	for _, line := range lines {
+		explained = append(explained, summary.Explain(line.File, line.Record))
+	}
+	return explained
+}
+
 func requireNothingYet(t *testing.T, stream *Stream) {
 	t.Helper()
 	select {
@@ -310,10 +325,10 @@ func requireEnded(t *testing.T, stream *Stream) {
 	}
 }
 
-func messages(texts ...string) []logs.Record {
-	var records []logs.Record
+func messages(texts ...string) []schema.Record {
+	var records []schema.Record
 	for _, text := range texts {
-		records = append(records, logs.Record{Fields: map[string]any{"msg": text}})
+		records = append(records, schema.Record{Fields: map[string]any{"msg": text}})
 	}
 	return records
 }
