@@ -2,19 +2,49 @@
 // means and how it can be filtered and sorted.
 package logs
 
-import "time"
-
 // Log is what is known about a log so far.
-type Log struct{}
+type Log struct {
+	lines  int
+	fields []*field
+	byName map[string]*field
+}
 
-func New() *Log { return &Log{} }
+func New() *Log { return &Log{byName: map[string]*field{}} }
 
 // Add learns from one line. It returns false for a line that is not a JSON
 // object, which is ignored.
-func (l *Log) Add(line []byte) (Record, bool) { return Record{}, false }
+func (l *Log) Add(line []byte) (Record, bool) {
+	names, values, ok := flatten(line)
+	if !ok {
+		return Record{}, false
+	}
+	l.lines++
+	for _, name := range names {
+		f := l.byName[name]
+		if f == nil {
+			f = newField(name)
+			l.byName[name] = f
+			l.fields = append(l.fields, f)
+		}
+		f.learn(values[name])
+	}
+	return Record{Fields: values}, true
+}
 
 // Summary describes the lines so far, with up to top values per field.
-func (l *Log) Summary(top int) Summary { return Summary{} }
+func (l *Log) Summary(top int) Summary {
+	s := Summary{
+		Lines:   l.lines,
+		Time:    nameOf(l.timeField()),
+		Level:   nameOf(l.levelField()),
+		Message: nameOf(l.messageField()),
+		Columns: l.columns(),
+	}
+	for _, f := range l.fields {
+		s.Fields = append(s.Fields, f.describe(top))
+	}
+	return s
+}
 
 // Record is one line. Fields has the values as they were logged, by full name
 // such as "http.status". Numbers are json.Number, lists are []any.
@@ -30,7 +60,8 @@ type Summary struct {
 	Level   string `json:"level"`
 	Message string `json:"message"`
 
-	// Columns are the suggested fields to show next to time and level.
+	// Columns are the fields worth showing next to time and level, best first.
+	// Show as many as fit.
 	Columns []string `json:"columns"`
 
 	// Fields are in the order in which they first appeared.
@@ -43,12 +74,7 @@ type Field struct {
 	Filters []Filter `json:"filters"`
 	Lines   int      `json:"lines"`         // how many lines have it
 	Odd     int      `json:"odd,omitempty"` // how many of those have a value that does not fit Type
-	Top     []Value  `json:"top,omitempty"` // the most common values so far, none for times
-}
-
-// Order compares records by this field, for slices.SortStableFunc.
-func (f Field) Order(descending bool) func(a, b Record) int {
-	return func(a, b Record) int { return 0 }
+	Top     []Value  `json:"top,omitempty"` // the most common values so far, none for times; approximate when a field has very many
 }
 
 // Value is a value as it was logged and how many lines have it.
@@ -90,9 +116,3 @@ const (
 	Error
 	Fatal
 )
-
-// ParseSeverity reads the value of a level field.
-func ParseSeverity(value any) Severity { return Unknown }
-
-// ParseTime reads the value of a time field. A time without a zone is UTC.
-func ParseTime(value any) (time.Time, bool) { return time.Time{}, false }
