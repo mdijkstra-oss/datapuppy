@@ -53,9 +53,10 @@ type Model struct {
 	newName string
 	times   timeStyle
 
-	motion motion
-	ended  bool
-	failed error
+	motion   motion
+	ended    bool
+	failed   error
+	cantRead []string // files, each with the reason
 }
 
 // place is where someone is in a tab.
@@ -130,6 +131,10 @@ func (m *Model) input(msg tea.Msg) tea.Cmd {
 }
 
 func (m *Model) arrive(a tabs.Arrival) {
+	m.cantRead = a.CantRead
+	if len(a.Lines) == 0 {
+		return
+	}
 	if !m.tabs.Paused() {
 		m.motion.arrived(m.tabs.Total(), a.Old, m.now)
 	}

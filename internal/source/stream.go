@@ -18,6 +18,9 @@ type textLine struct {
 	file string
 	text string
 	old  bool // it was there when the log was opened
+
+	isReport bool // not a line, but which files can't be read now
+	cantRead []string
 }
 
 func start(ctx context.Context, read func(ctx context.Context, lines chan<- textLine) error) *Stream {
@@ -71,29 +74,41 @@ type batch struct {
 	lines  []Line
 	texts  []string
 	old    bool
-	due    <-chan time.Time
+	due    <-chan time.Time // nil if there is nothing to send
+
+	cantRead []string
 }
 
 func (b *batch) add(line textLine) {
+	if line.isReport {
+		b.cantRead = line.cantRead
+		b.expect(line.old)
+		return
+	}
 	record, ok := b.schema.File(line.file).Add([]byte(line.text))
 	if !ok {
 		return
 	}
-	if len(b.lines) == 0 {
-		b.due = time.After(collectFor)
-	}
-	b.old = line.old
+	b.expect(line.old)
 	b.lines = append(b.lines, Line{File: line.file, Record: record})
 	b.texts = append(b.texts, strings.TrimSpace(line.text))
 }
 
+func (b *batch) expect(old bool) {
+	if b.due == nil {
+		b.due = time.After(collectFor)
+	}
+	b.old = old
+}
+
 func (b *batch) send(ctx context.Context, updates chan<- Update) error {
-	if len(b.lines) == 0 {
+	if b.due == nil {
 		return nil
 	}
 	update := Update{
 		Lines: b.lines, Texts: b.texts, Old: b.old,
 		Summary: b.schema.Summary(valuesToShow), Layout: b.schema.Layout(),
+		CantRead: b.cantRead,
 	}
 	b.lines, b.texts, b.due = nil, nil, nil
 	return send(ctx, updates, update)

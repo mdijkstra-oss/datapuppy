@@ -28,6 +28,8 @@ type Update struct {
 	Summary schema.Summary // of everything so far, and explains the lines
 	Layout  schema.Layout
 	Old     bool // the lines were already there when the log was opened
+
+	CantRead []string // the files that can't be read now, each with the reason
 }
 
 type Line struct {
@@ -45,9 +47,11 @@ func (s *Stream) Err() error { return s.err }
 // for more until ctx ends. A line that came in before is left out, whatever file
 // it is in. It returns ErrNotALog for a file that has text but
 // no JSON object in its first 100 lines. In a folder, such files are skipped.
+// A file that can't be read is reported in the updates, and tried again.
 func Follow(ctx context.Context, path string) (*Stream, error) { return open(ctx, path, false) }
 
-// ReadAll is like Follow, but ends after what is there now.
+// ReadAll is like Follow, but ends after what is there now, or when its only file
+// can't be read.
 func ReadAll(ctx context.Context, path string) (*Stream, error) { return open(ctx, path, true) }
 
 func open(ctx context.Context, path string, once bool) (*Stream, error) {

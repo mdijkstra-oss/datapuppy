@@ -89,6 +89,12 @@ func (m *Model) header() components.Header {
 	case m.motion.reading(m.now):
 		h.State, h.Note = components.Loading, components.Plural(m.tabs.Total(), "event", "events")
 	}
+	if h.Note == "" && len(m.cantRead) > 0 {
+		h.Note = "can't read " + m.cantRead[0]
+		if more := len(m.cantRead) - 1; more > 0 {
+			h.Note += fmt.Sprintf(" and %d more", more)
+		}
+	}
 	return h
 }
 

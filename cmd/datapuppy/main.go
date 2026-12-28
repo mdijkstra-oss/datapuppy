@@ -81,7 +81,7 @@ func nameOf(args []string) string {
 }
 
 func arrivalOf(update source.Update) tabs.Arrival {
-	a := tabs.Arrival{Texts: update.Texts, Summary: update.Summary, Layout: update.Layout, Old: update.Old}
+	a := tabs.Arrival{Texts: update.Texts, Summary: update.Summary, Layout: update.Layout, Old: update.Old, CantRead: update.CantRead}
 	for _, line := range update.Lines {
 		a.Lines = append(a.Lines, query.Line{File: line.File, Record: line.Record})
 	}

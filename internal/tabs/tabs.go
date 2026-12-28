@@ -17,6 +17,8 @@ type Arrival struct {
 	Summary schema.Summary
 	Layout  schema.Layout
 	Old     bool // the lines were already there when the log was opened
+
+	CantRead []string // the files that can't be read now, each with the reason
 }
 
 // Tabs has at least one tab, and one of them is open.

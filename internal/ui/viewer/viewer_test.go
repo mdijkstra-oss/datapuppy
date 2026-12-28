@@ -170,6 +170,18 @@ func TestOnlyOffersColumnsThatAreNotThereYet(t *testing.T) {
 	assert.Equal(t, []string{"n"}, u.m.picker.names())
 }
 
+func TestSaysWhichFilesCantBeRead(t *testing.T) {
+	// 🎬 Given an open folder
+	u := use(t, `{"msg":"hello"}`)
+
+	// ⚡ When two of its files can't be read
+	u.m.Update(ArrivedMsg{Arrival: tabs.Arrival{CantRead: []string{"a.log: permission denied", "b.log: input/output error"}}})
+
+	// 🎯 Then the header names the first one with the reason, and the lines stay
+	assert.Equal(t, "can't read a.log: permission denied and 1 more", u.m.header().Note)
+	assert.Equal(t, 1, u.m.tabs.Total())
+}
+
 func TestFollowsTheTerminal(t *testing.T) {
 	t.Cleanup(func() { tokens.UseLight(false) })
 	for name, background := range map[string]color.Color{"light": color.White, "dark": color.Black} {
