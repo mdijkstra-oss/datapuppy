@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Typed is how far someone is with typing a filter.

@@ -1,32 +1,72 @@
-# structured-logs-tui
+# datapuppy
 
-Shows structured logs in the terminal while they are written, to filter, sort and look through them. Logs are JSON, one object per line. It finds out by itself which fields hold the time, level and message.
+A terminal viewer for structured logs. Follow JSON logs live, filter on any field, and zoom in on the moment things went wrong.
 
-    go run ./cmd/structured-logs-tui app.log   # or a folder
-    my-app | go run ./cmd/structured-logs-tui
+![Filtering a live log down to its errors, selecting a time range and opening an event](docs/demo.gif)
 
-Press `?` for all keys.
+- **Works with any JSON log.** Fields, their types, and which ones hold the time, level and message are detected from the log itself.
+- **Filters with suggestions.** Fields and values are suggested as you type, with the number of matching lines.
+- **Timeline.** A chart shows when lines and errors occurred. Select a part of it to filter on that period.
+- **Tabs.** Each tab has its own filters, sorting and columns, and shows how many new lines arrived.
+- **Several files at once.** Open a folder to see its logs as one, even when each file names its fields differently.
 
-## Structure
+## Install
 
-| Folder | Responsibility | May import |
-|---|---|---|
-| `internal/schema` | Learns the fields from the lines, and sorts them | No other package of this project |
-| `internal/query` | Finds the lines that match filters, and helps to type those filters | `schema` |
-| `internal/source` | Reads a log from a file, a folder or a pipe | `schema` |
-| `internal/tabs` | Keeps several views of one growing log, each with its own filters, sorting and columns | `query`, `schema` |
-| `internal/ui/tokens` | Every colour, symbol and duration, by role | No other package of this project |
-| `internal/ui/components` | The parts of a screen, such as the table. They get plain data | `tokens` |
-| `internal/ui/screens` | Whole screens: where the components go and how large they are. They get plain data too | `components` |
-| `internal/ui/viewer` | Connects the screen to the log and the keys | `screens`, `components`, `tokens`, `tabs`, `query`, `schema` |
-| `internal/ui/gallery` | Every part and screen in each of its states | All of the above except `source` |
-| `cmd/structured-logs-tui` | The command | `source`, `tabs`, `query`, `viewer` |
-| `cmd/gallery` | Shows the gallery | `gallery`, `components` |
+Requires [Go](https://go.dev/dl/) 1.26 or later. In a clone of this repository:
 
-`.golangci.yml` enforces the imports. A new package needs its own rule there.
+```sh
+go install ./cmd/datapuppy
+```
+
+## Usage
+
+```sh
+datapuppy app.log      # follow a file
+datapuppy logs/        # follow all files in a folder
+my-app | datapuppy     # read from a pipe
+```
+
+Logs contain one JSON object per line.
+
+### Filters
+
+Press `/` and type a filter. Lines have to match all filters of the tab.
+
+| Filter | Finds |
+|---|---|
+| `timeout` | Lines with this text in any field |
+| `service=checkout` | An exact value |
+| `service~check` | A value that contains this text |
+| `status>=500` | Numbers, with `=` `!=` `>` `>=` `<` `<=` |
+| `level>=warn` | This level and more severe ones |
+| `tags has gift` | A list with this item |
+| `time last 15m` | Recent lines, also `time after 14:30` and `time before 14:30` |
+| `-service=checkout` | The opposite of any of these, except `time last` |
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `/` | Add a filter |
+| `enter` | Open an event, or filter on the selected field |
+| `space` | Show or hide the column of the selected field |
+| `-` | Exclude the selected value |
+| `s` | Sort by the selected column or field |
+| `h` | Select a time range on the chart |
+| `c` | Choose columns |
+| `n` `r` `x` | Open, rename or close a tab |
+| `p` | Pause or resume |
+| `y` | Copy the event as JSON |
+| `esc` | Go back |
+| `?` | Show all keys |
 
 ## Development
 
-`make check` builds, lints and tests. It needs Go and [golangci-lint](https://golangci-lint.run) 2.
+```sh
+make check             # build, lint and test
+go run ./cmd/gallery   # show every part of the UI in each of its states
+```
 
-`go run ./cmd/gallery` shows every component and screen in each of its states, which are at the bottom of its file. Add a name such as `table/` to see only those, `-list` for the names, `-light` for the colours of a light terminal, or `-out <folder>` to save them as files.
+`make check` requires [golangci-lint](https://golangci-lint.run) 2. Run the gallery with `-help` for its options.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) describes the packages and which may import which.

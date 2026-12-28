@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Part is one of the equal parts of a period. InPeriod(From, To) finds its lines.

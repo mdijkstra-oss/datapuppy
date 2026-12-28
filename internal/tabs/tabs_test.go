@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
 )
 
 const (

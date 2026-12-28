@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/tokens"
 )
 
 // panel draws a rounded box. The border shows whether it has the focus.

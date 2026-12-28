@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 const (

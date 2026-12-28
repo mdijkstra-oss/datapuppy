@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 var now = time.Date(2026, 12, 27, 17, 0, 0, 0, time.UTC)

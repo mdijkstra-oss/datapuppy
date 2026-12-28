@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"structured-logs-tui/internal/ui/components"
-	"structured-logs-tui/internal/ui/gallery"
+	"datapuppy/internal/ui/components"
+	"datapuppy/internal/ui/gallery"
 )
 
 func main() {

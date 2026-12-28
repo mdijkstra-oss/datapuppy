@@ -10,11 +10,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
-	"structured-logs-tui/internal/tabs"
-	"structured-logs-tui/internal/ui/components"
-	"structured-logs-tui/internal/ui/viewer"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
+	"datapuppy/internal/tabs"
+	"datapuppy/internal/ui/components"
+	"datapuppy/internal/ui/viewer"
 )
 
 var (

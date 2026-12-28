@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/tokens"
 )
 
 // Details shows one thing in full: a text, and a list of fields with values.

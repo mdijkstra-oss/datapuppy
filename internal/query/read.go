@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Read understands a typed filter, such as "age>=30", "service checkout",

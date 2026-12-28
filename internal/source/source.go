@@ -10,7 +10,7 @@ import (
 	"io"
 	"os"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 var ErrNotALog = errors.New("no JSON lines found, a log needs one JSON object per line")

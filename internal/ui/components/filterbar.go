@@ -5,7 +5,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/tokens"
 )
 
 // FilterBar shows the filters, the one being typed, and how many lines match.

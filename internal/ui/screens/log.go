@@ -5,7 +5,7 @@ package screens
 import (
 	"strings"
 
-	"structured-logs-tui/internal/ui/components"
+	"datapuppy/internal/ui/components"
 )
 
 // Log shows a log. It decides where its parts go and how large they
@@ -220,7 +220,7 @@ func sampleLog(width int, details *components.Details) Log {
 	columns[message].Width = max(0, l.TableWidth-others)
 	return Log{
 		Width: width, Height: 28, Details: details,
-		Header:  components.Header{App: "◆ structured logs", Log: "api-server.jsonl"},
+		Header:  components.Header{App: "◆ datapuppy", Log: "api-server.jsonl"},
 		Tabs:    components.TabBar{Tabs: []components.Tab{{Name: "Everything"}, {Name: "Errors", Unread: 4, Alert: true}}},
 		Filters: components.FilterBar{Matches: 2948, Total: 2948},
 		Chart:   components.Chart{Bars: bars, Axis: []string{"14:00", "14:30", "15:00", "15:30", "16:00", "16:30"}},

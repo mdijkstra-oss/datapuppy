@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/tokens"
 )
 
 // State is how the log is doing.
@@ -97,7 +97,7 @@ func (h Help) View() string {
 
 func headerPreviews() []Preview {
 	header := func(name, shows string, state State, note string) Preview {
-		h := Header{Width: wide, App: "◆ structured logs", Log: "api-server.jsonl", State: state, Note: note}
+		h := Header{Width: wide, App: "◆ datapuppy", Log: "api-server.jsonl", State: state, Note: note}
 		return Preview{"header/" + name, shows, h.View}
 	}
 	return []Preview{

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
 )
 
 // Title is the name of the tab, or else its filters.

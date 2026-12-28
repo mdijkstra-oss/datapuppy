@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Looking again and again is simpler than asking the system for changes, and

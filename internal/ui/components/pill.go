@@ -3,7 +3,7 @@ package components
 import (
 	"strings"
 
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/tokens"
 )
 
 const longestPillValue = 36

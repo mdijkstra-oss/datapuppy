@@ -1,4 +1,4 @@
-module structured-logs-tui
+module datapuppy
 
 go 1.26.0
 

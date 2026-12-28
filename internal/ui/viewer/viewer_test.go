@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
-	"structured-logs-tui/internal/tabs"
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
+	"datapuppy/internal/tabs"
+	"datapuppy/internal/ui/tokens"
 )
 
 func TestThePickedColumnStaysPicked(t *testing.T) {

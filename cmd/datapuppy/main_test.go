@@ -29,9 +29,9 @@ func TestSaysWhatToDoWhenThereIsNoLog(t *testing.T) {
 			args: []string{},
 			message: `no log given, name a file or a folder, or pipe one in:
 
-  structured-logs-tui app.log
-  structured-logs-tui logs/
-  my-app | structured-logs-tui`,
+  datapuppy app.log
+  datapuppy logs/
+  my-app | datapuppy`,
 		},
 	}
 	for _, tt := range cases {

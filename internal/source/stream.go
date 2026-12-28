@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 const (

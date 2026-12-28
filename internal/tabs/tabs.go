@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
 )
 
 // Arrival is what came in at once.

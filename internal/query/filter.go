@@ -3,7 +3,7 @@ package query
 import (
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Filter is one thing to ask of a line.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
-	"structured-logs-tui/internal/ui/components"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
+	"datapuppy/internal/ui/components"
 )
 
 type timeStyle int

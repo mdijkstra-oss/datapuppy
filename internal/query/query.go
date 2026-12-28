@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"structured-logs-tui/internal/schema"
+	"datapuppy/internal/schema"
 )
 
 // Line is a line of a log and the file it came from.

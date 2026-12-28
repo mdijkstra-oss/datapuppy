@@ -6,13 +6,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/ui/components"
-	"structured-logs-tui/internal/ui/screens"
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/query"
+	"datapuppy/internal/ui/components"
+	"datapuppy/internal/ui/screens"
+	"datapuppy/internal/ui/tokens"
 )
 
-const appName = "◆ structured logs"
+const appName = "◆ datapuppy"
 
 func (m *Model) layout() screens.Layout {
 	hasDetails := m.details && len(m.tabs.Open().Places) > 0

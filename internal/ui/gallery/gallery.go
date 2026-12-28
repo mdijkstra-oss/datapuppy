@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"structured-logs-tui/internal/ui/components"
-	"structured-logs-tui/internal/ui/screens"
-	"structured-logs-tui/internal/ui/tokens"
+	"datapuppy/internal/ui/components"
+	"datapuppy/internal/ui/screens"
+	"datapuppy/internal/ui/tokens"
 )
 
 // UseLight shows everything as in a light or a dark terminal.

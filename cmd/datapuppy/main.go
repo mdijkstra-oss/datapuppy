@@ -8,17 +8,17 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/source"
-	"structured-logs-tui/internal/tabs"
-	"structured-logs-tui/internal/ui/viewer"
+	"datapuppy/internal/query"
+	"datapuppy/internal/source"
+	"datapuppy/internal/tabs"
+	"datapuppy/internal/ui/viewer"
 )
 
 var errNoLog = errors.New(`no log given, name a file or a folder, or pipe one in:
 
-  structured-logs-tui app.log
-  structured-logs-tui logs/
-  my-app | structured-logs-tui`)
+  datapuppy app.log
+  datapuppy logs/
+  my-app | datapuppy`)
 
 func main() {
 	if newCommand(term.IsTerminal(int(os.Stdin.Fd()))).Execute() != nil {
@@ -30,7 +30,7 @@ func main() {
 // a terminal, because then nothing is piped in.
 func newCommand(inputIsTerminal bool) *cobra.Command {
 	return &cobra.Command{
-		Use:          "structured-logs-tui [file or folder]",
+		Use:          "datapuppy [file or folder]",
 		Short:        "Read structured logs from a file, a folder or a pipe",
 		Args:         cobra.MaximumNArgs(1),
 		SilenceUsage: true,

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/schema"
-	"structured-logs-tui/internal/ui/components"
+	"datapuppy/internal/query"
+	"datapuppy/internal/schema"
+	"datapuppy/internal/ui/components"
 )
 
 // fieldsOf gives the plain fields first, and then the nested ones by group.

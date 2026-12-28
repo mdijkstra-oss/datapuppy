@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"structured-logs-tui/internal/query"
-	"structured-logs-tui/internal/ui/components"
+	"datapuppy/internal/query"
+	"datapuppy/internal/ui/components"
 )
 
 // picker is the list of columns to choose from.
