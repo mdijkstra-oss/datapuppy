@@ -139,9 +139,9 @@ linters:
           deny:
             - pkg: datapuppy
               desc: a command connects source to the screen
-        no-rule-yet:
+        new-packages:
           list-mode: lax
           files: ["**", "!**/internal/schema/**", "!**/internal/source/**", "!**/internal/query/**", "!**/internal/tabs/**", "!**/internal/ui/**", "!**/cmd/**"]
           deny:
             - pkg: datapuppy
-              desc: add a rule for this package first
+              desc: a new package needs its own rule

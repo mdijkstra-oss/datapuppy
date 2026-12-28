@@ -70,3 +70,7 @@ go run ./cmd/gallery   # show every part of the UI in each of its states
 `make check` requires [golangci-lint](https://golangci-lint.run) 2. Run the gallery with `-help` for its options.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes the packages and which may import which.
+
+## License
+
+[MIT](LICENSE)

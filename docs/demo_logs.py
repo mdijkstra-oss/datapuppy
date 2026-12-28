@@ -44,7 +44,7 @@ if sys.argv[2:] == ["live"]:
     try:
         while True:
             write([line(datetime.now(timezone.utc), r.random() < .1)])
-            time.sleep(r.expovariate(3))
+            time.sleep(r.expovariate(0.6))
     except KeyboardInterrupt: pass
 else:
     logs.mkdir(parents=True, exist_ok=True)

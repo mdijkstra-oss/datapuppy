@@ -4,7 +4,7 @@ Set Width 1200
 Set Height 740
 Set FontSize 18
 Set Padding 20
-Set Framerate 15
+Set Framerate 10
 Set TypingSpeed 70ms
 Set Theme { "name": "mocha", "background": "#1E1E2E", "foreground": "#CDD6F4", "cursor": "#F5C2E7", "selection": "#45475A", "black": "#45475A", "red": "#F38BA8", "green": "#A6E3A1", "yellow": "#F9E2AF", "blue": "#89B4FA", "magenta": "#CBA6F7", "cyan": "#94E2D5", "white": "#BAC2DE" }
 
@@ -28,7 +28,7 @@ Enter
 Sleep 500ms
 Enter
 Sleep 700ms
-Down 2
+Type "gate"
 Sleep 500ms
 Enter
 Sleep 900ms
