@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // group is the lines with the same values, in the same period.

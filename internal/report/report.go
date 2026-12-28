@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Question is what to give. Without anything in it, that is every line as it was

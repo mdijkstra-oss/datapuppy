@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"datapuppy/internal/tabs"
+	"github.com/mdijkstra-oss/datapuppy/internal/tabs"
 )
 
 // Run shows a log until someone quits. next waits for what comes in, and returns

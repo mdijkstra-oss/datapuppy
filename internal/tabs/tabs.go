@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Arrival is what came in at once.

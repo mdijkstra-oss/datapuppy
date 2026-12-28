@@ -5,7 +5,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 // Picker is a list in which things can be switched on and off, and found by typing.

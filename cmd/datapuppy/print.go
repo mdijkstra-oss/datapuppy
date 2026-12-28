@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/report"
-	"datapuppy/internal/source"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/report"
+	"github.com/mdijkstra-oss/datapuppy/internal/source"
 )
 
 const help = `Follow JSON logs in the terminal, or query them with the options below.

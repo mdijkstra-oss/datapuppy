@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
 )
 
 // picker is the list of columns to choose from.

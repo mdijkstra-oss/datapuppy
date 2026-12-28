@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Line is a line of a log and the file it came from.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Title is the name of the tab, or else its filters.

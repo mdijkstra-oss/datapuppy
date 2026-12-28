@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
-	"datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
 )
 
 // fieldsOf gives the plain fields first, and then the nested ones by group.

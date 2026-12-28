@@ -8,11 +8,11 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/report"
-	"datapuppy/internal/source"
-	"datapuppy/internal/tabs"
-	"datapuppy/internal/ui/viewer"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/report"
+	"github.com/mdijkstra-oss/datapuppy/internal/source"
+	"github.com/mdijkstra-oss/datapuppy/internal/tabs"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/viewer"
 )
 
 var errNoLog = errors.New(`no log given, name a file or a folder, or pipe one in:

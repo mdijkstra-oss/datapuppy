@@ -6,10 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/ui/components"
-	"datapuppy/internal/ui/screens"
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/screens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 const appName = "◆ datapuppy"

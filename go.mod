@@ -1,4 +1,4 @@
-module datapuppy
+module github.com/mdijkstra-oss/datapuppy
 
 go 1.26.0
 

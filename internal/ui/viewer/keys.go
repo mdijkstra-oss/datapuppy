@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"datapuppy/internal/ui/components"
-	"datapuppy/internal/ui/screens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/screens"
 )
 
 type action func(*Model) tea.Cmd

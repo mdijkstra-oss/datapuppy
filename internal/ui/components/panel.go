@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 // panel draws a rounded box. The border shows whether it has the focus.

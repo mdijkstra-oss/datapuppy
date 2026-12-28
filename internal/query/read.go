@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Read understands a typed filter, such as "age>=30", "service checkout",

@@ -16,10 +16,10 @@
 
 ## Install
 
-Requires [Go](https://go.dev/dl/) 1.26 or later. In a clone of this repository:
+Requires [Go](https://go.dev/dl/) 1.26 or later.
 
 ```sh
-go install ./cmd/datapuppy
+go install github.com/mdijkstra-oss/datapuppy/cmd/datapuppy@latest
 ```
 
 ## Usage

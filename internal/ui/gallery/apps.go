@@ -10,11 +10,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"datapuppy/internal/query"
-	"datapuppy/internal/schema"
-	"datapuppy/internal/tabs"
-	"datapuppy/internal/ui/components"
-	"datapuppy/internal/ui/viewer"
+	"github.com/mdijkstra-oss/datapuppy/internal/query"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/tabs"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/viewer"
 )
 
 var (

@@ -5,7 +5,7 @@ package screens
 import (
 	"strings"
 
-	"datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
 )
 
 // Log shows a log. It decides where its parts go and how large they

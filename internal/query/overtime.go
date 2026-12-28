@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Part is one of the equal parts of a period. InPeriod(From, To) finds its lines.

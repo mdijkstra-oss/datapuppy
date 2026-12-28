@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"datapuppy/internal/ui/components"
-	"datapuppy/internal/ui/gallery"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/gallery"
 )
 
 func main() {

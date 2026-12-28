@@ -46,89 +46,89 @@ linters:
           list-mode: lax
           files: ["**/internal/schema/**"]
           allow:
-            - datapuppy/internal/schema
+            - github.com/mdijkstra-oss/datapuppy/internal/schema
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: schema imports no other package of this project
         source:
           list-mode: lax
           files: ["**/internal/source/**"]
           allow:
-            - datapuppy/internal/source
-            - datapuppy/internal/schema
+            - github.com/mdijkstra-oss/datapuppy/internal/source
+            - github.com/mdijkstra-oss/datapuppy/internal/schema
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: source may import only schema
         query:
           list-mode: lax
           files: ["**/internal/query/**"]
           allow:
-            - datapuppy/internal/query
-            - datapuppy/internal/schema
+            - github.com/mdijkstra-oss/datapuppy/internal/query
+            - github.com/mdijkstra-oss/datapuppy/internal/schema
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: query may import only schema
         tabs:
           list-mode: lax
           files: ["**/internal/tabs/**"]
           allow:
-            - datapuppy/internal/tabs
-            - datapuppy/internal/query
-            - datapuppy/internal/schema
+            - github.com/mdijkstra-oss/datapuppy/internal/tabs
+            - github.com/mdijkstra-oss/datapuppy/internal/query
+            - github.com/mdijkstra-oss/datapuppy/internal/schema
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: tabs may import only query and schema
         report:
           list-mode: lax
           files: ["**/internal/report/**"]
           allow:
-            - datapuppy/internal/report
-            - datapuppy/internal/query
-            - datapuppy/internal/schema
+            - github.com/mdijkstra-oss/datapuppy/internal/report
+            - github.com/mdijkstra-oss/datapuppy/internal/query
+            - github.com/mdijkstra-oss/datapuppy/internal/schema
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: report may import only query and schema
         tokens:
           list-mode: lax
           files: ["**/internal/ui/tokens/**"]
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: tokens import no other package of this project
         components:
           list-mode: lax
           files: ["**/internal/ui/components/**"]
           allow:
-            - datapuppy/internal/ui/components
-            - datapuppy/internal/ui/tokens
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/components
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/tokens
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: components get plain data and may import only tokens
         screens:
           list-mode: lax
           files: ["**/internal/ui/screens/**"]
           allow:
-            - datapuppy/internal/ui/screens
-            - datapuppy/internal/ui/components
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/screens
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/components
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: screens get plain data and may import only components
         viewer:
           list-mode: lax
           files: ["**/internal/ui/viewer/**"]
           deny:
-            - pkg: datapuppy/internal/source
+            - pkg: github.com/mdijkstra-oss/datapuppy/internal/source
               desc: the screen does not read logs itself
-            - pkg: datapuppy/internal/ui/gallery
+            - pkg: github.com/mdijkstra-oss/datapuppy/internal/ui/gallery
               desc: the app does not need the gallery
-            - pkg: datapuppy/cmd
+            - pkg: github.com/mdijkstra-oss/datapuppy/cmd
               desc: the screen knows no commands
         gallery:
           list-mode: lax
           files: ["**/internal/ui/gallery/**"]
           allow:
-            - datapuppy/internal
+            - github.com/mdijkstra-oss/datapuppy/internal
           deny:
-            - pkg: datapuppy/cmd
+            - pkg: github.com/mdijkstra-oss/datapuppy/cmd
               desc: the gallery shows parts, not commands
         styling:
           list-mode: lax
@@ -140,19 +140,19 @@ linters:
           list-mode: lax
           files: ["**/cmd/**"]
           allow:
-            - datapuppy/internal/source
-            - datapuppy/internal/report
-            - datapuppy/internal/ui/components
-            - datapuppy/internal/ui/gallery
-            - datapuppy/internal/ui/viewer
-            - datapuppy/internal/tabs
-            - datapuppy/internal/query
+            - github.com/mdijkstra-oss/datapuppy/internal/source
+            - github.com/mdijkstra-oss/datapuppy/internal/report
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/components
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/gallery
+            - github.com/mdijkstra-oss/datapuppy/internal/ui/viewer
+            - github.com/mdijkstra-oss/datapuppy/internal/tabs
+            - github.com/mdijkstra-oss/datapuppy/internal/query
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: a command connects source to the screen
         new-packages:
           list-mode: lax
           files: ["**", "!**/internal/schema/**", "!**/internal/source/**", "!**/internal/query/**", "!**/internal/tabs/**", "!**/internal/report/**", "!**/internal/ui/**", "!**/cmd/**"]
           deny:
-            - pkg: datapuppy
+            - pkg: github.com/mdijkstra-oss/datapuppy
               desc: a new package needs its own rule

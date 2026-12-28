@@ -10,7 +10,7 @@ import (
 	"io"
 	"os"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 var ErrNotALog = errors.New("no JSON lines found, a log needs one JSON object per line")

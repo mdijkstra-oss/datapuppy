@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 const (

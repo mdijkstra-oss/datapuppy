@@ -8,8 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/harmonica"
 
-	"datapuppy/internal/tabs"
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/tabs"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 const framesPerSecond = 30

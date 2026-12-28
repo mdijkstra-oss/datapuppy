@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Typed is how far someone is with typing a filter.

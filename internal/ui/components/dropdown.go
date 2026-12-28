@@ -3,7 +3,7 @@ package components
 import (
 	"strings"
 
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 const (

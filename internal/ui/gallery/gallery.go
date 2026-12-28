@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"datapuppy/internal/ui/components"
-	"datapuppy/internal/ui/screens"
-	"datapuppy/internal/ui/tokens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/screens"
+	"github.com/mdijkstra-oss/datapuppy/internal/ui/tokens"
 )
 
 // UseLight shows everything as in a light or a dark terminal.

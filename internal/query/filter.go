@@ -3,7 +3,7 @@ package query
 import (
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Filter is one thing to ask of a line.

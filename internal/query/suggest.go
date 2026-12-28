@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 const fewNumbers = 12

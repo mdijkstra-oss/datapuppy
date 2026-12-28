@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"datapuppy/internal/schema"
+	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 // Looking again and again is simpler than asking the system for changes, and
