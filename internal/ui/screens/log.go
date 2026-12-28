@@ -111,7 +111,11 @@ func (s Log) View() string {
 	for len(lines) < s.Height-2 {
 		lines = append(lines, "")
 	}
-	lines = append(lines[:s.Height-2], "", s.Keys.View())
+	foot := ""
+	if !l.HidesTable {
+		foot = s.Table.Foot()
+	}
+	lines = append(lines[:s.Height-2], foot, s.Keys.View())
 	for i := range lines {
 		lines[i] = strings.Repeat(" ", screenMargin) + lines[i]
 	}
@@ -235,6 +239,10 @@ func logPreviews() []components.Preview {
 		Fields: []components.Detail{{Name: "service", Value: "search", On: true}, {Name: "status", Value: "200", On: true}}}
 	return []components.Preview{
 		screen("list", "Following a log", sampleLog(wide, nil), func(*Log) {}),
+		screen("new-above", "Lines arrived above the ones in sight", sampleLog(wide, nil), func(s *Log) { s.Table.Badge, s.Table.BadgeAt = "↑ 4 new", 2 }),
+		screen("new-below", "With the oldest first, lines arrive below", sampleLog(wide, nil), func(s *Log) {
+			s.Table.Under, s.Table.BadgeAt, s.Table.Columns[0].Sorted = "↓ 4 new", 2, components.Ascending
+		}),
 		screen("typing", "A dropdown below the filter that is being typed", sampleLog(wide, nil), func(s *Log) {
 			s.Table.Focused, s.Filters.Focused = false, true
 			s.Filters.Pills = components.SamplePills()[:1]

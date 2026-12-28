@@ -77,8 +77,9 @@ func TestFiltersOnWhatALineHas(t *testing.T) {
 		})
 	}
 
-	// 🎯 And a time, or something the line does not have, can't be used
-	for _, field := range []string{"time", "zebra"} {
+	// 🎯 And a time, a list of objects, or something the line does not have, can't be used
+	log = logOf(t, `{"time":"2026-12-27T14:00:00Z","items":[{"id":1}]}`)
+	for _, field := range []string{"time", "items", "zebra"} {
 		_, ok := SameAs(log.Lines[0], field, log.Summary)
 		assert.False(t, ok, field)
 	}

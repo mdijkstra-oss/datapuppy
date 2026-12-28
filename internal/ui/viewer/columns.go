@@ -128,16 +128,32 @@ func (m *Model) important() []int {
 	return append(sorted, filtered...)
 }
 
+// pickedColumn is its place in allColumns. That can change, and the column can go
+// away.
+func (m *Model) pickedColumn() int {
+	at := m.place()
+	if at.column == "" {
+		return at.fixed
+	}
+	if place := slices.Index(m.tabs.Open().Columns, at.column); place >= 0 {
+		return place + otherColumns
+	}
+	return timeColumn
+}
+
 // pickColumn scrolls sideways until the picked column is in sight.
 func (m *Model) pickColumn(by int) {
 	at := m.place()
-	at.column = max(0, min(len(m.allColumns())-1, at.column+by))
-	if at.column < messageColumn {
+	picked := max(0, min(len(m.allColumns())-1, m.pickedColumn()+by))
+	if at.column, at.fixed = "", picked; picked >= otherColumns {
+		at.column = m.allColumns()[picked]
+	}
+	if picked < messageColumn {
 		return
 	}
-	at.first = min(at.first, at.column-messageColumn)
-	for at.first < at.column-messageColumn {
-		if columns, _ := m.visible(); slices.Contains(columns, at.column) {
+	at.first = min(at.first, picked-messageColumn)
+	for at.first < picked-messageColumn {
+		if columns, _ := m.visible(); slices.Contains(columns, picked) {
 			return
 		}
 		at.first++
@@ -153,6 +169,9 @@ func (m *Model) table() components.Table {
 	}
 	if tab.Above > 0 && columns[2] == messageColumn {
 		t.Badge = "↑ " + components.Thousands(tab.Above) + " new"
+	}
+	if tab.Below > 0 {
+		t.Under = "↓ " + components.Thousands(tab.Below) + " new"
 	}
 	cells := m.cellsOf(columns)
 	for i := at.offset; i < min(len(tab.Places), at.offset+m.page()); i++ {
@@ -172,9 +191,9 @@ func (m *Model) headings(columns []int, hidden int) []components.Column {
 		left -= components.MoreWidth
 	}
 	var headings []components.Column
-	message := -1
+	message, picked := -1, m.pickedColumn()
 	for i, at := range columns {
-		c := components.Column{Label: m.label(all[at]), Width: m.columnWidth(at), Picked: at == m.place().column}
+		c := components.Column{Label: m.label(all[at]), Width: m.columnWidth(at), Picked: at == picked}
 		if at < otherColumns {
 			c.Label = fixedColumns[at]
 		} else {

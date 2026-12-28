@@ -79,6 +79,21 @@ func TestKeepsYourPlace(t *testing.T) {
 		log.tabs.Select(0)
 		assert.Zero(t, log.tabs.Open().Above)
 	})
+
+	t.Run("with the oldest line first", func(t *testing.T) {
+		// 🎬 Given someone who sorted the oldest line first
+		log := open(t, info, debug)
+		log.tabs.SortBy("time")
+
+		// ⚡ When two lines arrive
+		log.add(fail, debug)
+
+		// 🎯 Then those are counted as below, until they go to the bottom
+		assert.Zero(t, log.tabs.Open().Above)
+		assert.Equal(t, 2, log.tabs.Open().Below)
+		log.tabs.Select(3)
+		assert.Zero(t, log.tabs.Open().Below)
+	})
 }
 
 func TestPauses(t *testing.T) {

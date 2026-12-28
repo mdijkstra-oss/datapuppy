@@ -15,7 +15,9 @@ import (
 func main() {
 	folder := flag.String("out", "", "save each state as a file in this folder")
 	list := flag.Bool("list", false, "only list the names")
+	light := flag.Bool("light", false, "use the colours for a light terminal")
 	flag.Parse()
+	gallery.UseLight(*light)
 	states := gallery.Matching(flag.Arg(0))
 	if len(states) == 0 {
 		fail(fmt.Errorf("no state called %q, use -list to see them all", flag.Arg(0)))

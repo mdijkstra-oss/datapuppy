@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"structured-logs-tui/internal/schema"
 )
 
 // Looking again and again is simpler than asking the system for changes, and
@@ -151,15 +153,26 @@ func (f *openFile) readNew(ctx context.Context, lines chan<- textLine, old bool)
 		f.position, f.unended = 0, ""
 	}
 
-	unended, size, err := readLines(f.reader, f.unended, func(text string) error {
+	passOn := func(text string) error {
 		if err := f.seen.look(text); err != nil {
 			return err
 		}
 		return send(ctx, lines, textLine{file: f.name, text: text, old: old})
-	})
+	}
+	unended, size, err := readLines(f.reader, f.unended, passOn)
 	f.unended = unended
 	f.position += size
+	// The last line can be whole without a line end, which may never come.
+	if err == nil && size > 0 && isWhole(unended) {
+		f.unended = ""
+		return passOn(unended)
+	}
 	return err
+}
+
+func isWhole(line string) bool {
+	_, ok := schema.New().Add([]byte(line))
+	return ok
 }
 
 func wait(ctx context.Context, duration time.Duration) error {

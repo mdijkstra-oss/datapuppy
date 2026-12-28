@@ -29,7 +29,10 @@ func (m *Model) dropdownHeight() int {
 func (m *Model) View() tea.View {
 	v := tea.View{
 		AltScreen: true, MouseMode: tea.MouseModeCellMotion, WindowTitle: m.name,
-		BackgroundColor: tokens.Background, ForegroundColor: tokens.Text,
+	}
+	// Only after the terminal said what its own is, or it would answer with ours.
+	if m.knowsBackground {
+		v.BackgroundColor, v.ForegroundColor = tokens.Background, tokens.Text
 	}
 	if m.width == 0 {
 		return v

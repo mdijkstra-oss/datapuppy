@@ -29,4 +29,4 @@ Press `?` for all keys.
 
 `make check` builds, lints and tests. It needs Go and [golangci-lint](https://golangci-lint.run) 2.
 
-`go run ./cmd/gallery` shows every component and screen in each of its states, which are at the bottom of its file. Add a name such as `table/` to see only those, `-list` for the names, or `-out <folder>` to save them as files.
+`go run ./cmd/gallery` shows every component and screen in each of its states, which are at the bottom of its file. Add a name such as `table/` to see only those, `-list` for the names, `-light` for the colours of a light terminal, or `-out <folder>` to save them as files.

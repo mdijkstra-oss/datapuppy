@@ -42,6 +42,7 @@ type Tab struct {
 	Unread   int      // matching lines since it was last open
 	Bad      bool     // one of those is an error or worse
 	Above    int      // matching lines that arrived while scrolled away from the top
+	Below    int      // the same for the bottom, with the oldest line first
 
 	own bool // someone chose the columns
 }
@@ -107,7 +108,13 @@ func (t *Tabs) Add(a Arrival) {
 				line := a.Lines[place]
 				return a.Summary.Explain(line.File, line.Record).Severity >= schema.Error
 			})
-		} else if tab.Selected > 0 && tab.Query.Sort == "" {
+			continue
+		}
+		oldestFirst := tab.Query.Sort == "time" && tab.Query.Ascending
+		switch {
+		case oldestFirst && len(tab.Places) > 0:
+			tab.Below += len(found)
+		case tab.Query.Sort == "" && tab.Selected > 0:
 			tab.Above += len(found)
 		}
 	}
@@ -173,6 +180,9 @@ func (t *Tabs) Select(at int) {
 	tab.Selected = max(0, min(at, len(tab.Places)-1))
 	if tab.Selected == 0 {
 		tab.Above = 0
+	}
+	if tab.Selected >= len(tab.Places)-1 {
+		tab.Below = 0
 	}
 }
 

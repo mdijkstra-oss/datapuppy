@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"structured-logs-tui/internal/query"
 	"structured-logs-tui/internal/ui/components"
 )
 
@@ -15,14 +16,17 @@ type picker struct {
 }
 
 func (m *Model) openPicker() {
-	m.focus = onColumns
+	field, _ := m.pickedField()
+	inEvent := m.focus == onDetails
+	m.goTo(onColumns)
 	m.picker = picker{order: slices.Clone(m.tabs.Open().Columns)}
-	names := m.tabs.Summary().Names
 	for _, f := range m.tabs.Summary().Fields {
-		isRole := f.Name == names.Time || f.Name == names.Level || f.Name == names.Message
-		if !isRole && !slices.Contains(m.picker.order, f.Name) {
+		if !query.AlwaysShown(m.tabs.Summary(), f.Name) && !slices.Contains(m.picker.order, f.Name) {
 			m.picker.order = append(m.picker.order, f.Name)
 		}
+	}
+	if inEvent {
+		m.picker.selected = max(0, slices.Index(m.picker.order, field))
 	}
 }
 
@@ -39,18 +43,24 @@ func (p picker) names() []string {
 func (m *Model) pickerKey(name, text string) {
 	p := &m.picker
 	names := p.names()
+	if by, ok := steps(name, len(names)); ok {
+		p.selected = max(0, min(len(names)-1, p.selected+by))
+		return
+	}
 	switch name {
 	case "enter":
-		m.focus = onTable
+		if p.selected < len(names) {
+			m.startTyping()
+			m.typing.text = names[p.selected] + " "
+			m.suggest()
+		}
 	case "esc":
 		if p.typed == "" {
-			m.focus = onTable
+			m.back()
 		}
 		p.typed, p.selected = "", 0
-	case "up":
-		p.selected = max(0, p.selected-1)
-	case "down":
-		p.selected = max(0, min(len(names)-1, p.selected+1))
+	case "ctrl+u":
+		p.typed, p.selected = "", 0
 	case "space":
 		if p.selected < len(names) {
 			m.toggleColumn(names[p.selected])
@@ -62,10 +72,32 @@ func (m *Model) pickerKey(name, text string) {
 	}
 }
 
+// steps is how far a key moves in a list of fields.
+func steps(key string, all int) (by int, ok bool) {
+	const page = 10
+	by, ok = map[string]int{"up": -1, "down": 1, "pgup": -page, "pgdown": page, "home": -all, "end": all}[key]
+	return by, ok
+}
+
+// columnHint is what space does.
+func (m *Model) columnHint() string {
+	name, _ := m.pickedField()
+	if m.focus == onColumns {
+		names := m.picker.names()
+		if m.picker.selected >= len(names) {
+			return "show column"
+		}
+		name = names[m.picker.selected]
+	}
+	if slices.Contains(m.tabs.Open().Columns, name) {
+		return "hide column"
+	}
+	return "show column"
+}
+
 func (m *Model) toggleColumn(name string) {
 	m.keepingPlace(func() { m.tabs.ToggleColumn(name) })
 	m.place().first = 0
-	m.place().column = min(m.place().column, len(m.allColumns())-1)
 }
 
 func (m *Model) columnPicker() *components.Picker {
@@ -95,7 +127,8 @@ func (m *Model) startBrush() {
 		return
 	}
 	last := len(m.parts) - 1
-	m.focus, m.brush = onChart, brush{from: last, to: last}
+	m.goTo(onChart)
+	m.brush = brush{from: last, to: last}
 }
 
 func (m *Model) chartKey(name string) {
@@ -110,14 +143,15 @@ func (m *Model) chartKey(name string) {
 		m.brush.anchored = !m.brush.anchored
 		m.brush.from = m.brush.to
 	case "enter":
+		m.focus = onTable
 		if len(m.parts) > 0 {
 			first, last := m.brush.ends()
 			m.flash(m.tabs.Zoom(m.parts[first].From, m.parts[last].To))
-			m.changed()
 		}
-		m.focus = onTable
-	case "esc", "h", "q":
-		m.focus = onTable
+		m.changed()
+	case "esc", "h":
+		m.back()
+		m.look()
 	default:
 		m.brush.anchored = m.brush.anchored || strings.HasPrefix(name, "shift+")
 		m.brush.to = max(0, min(len(m.parts)-1, m.brush.to+steps[name]))

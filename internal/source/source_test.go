@@ -47,6 +47,21 @@ func TestFollowsAFile(t *testing.T) {
 		requireNothingYet(t, stream)
 	})
 
+	t.Run("a whole last line without a line end arrives", func(t *testing.T) {
+		// 🎬 Given a log file that does not end with a line end
+		path := logFile(t, `{"msg":"one"}`+"\n"+`{"msg":"two"}`)
+
+		// ⚡ When it is opened, and the app goes on writing
+		stream, err := Follow(t.Context(), path)
+		require.NoError(t, err)
+		atFirst := receive(t, stream, 2)
+		add(t, path, "\n"+`{"msg":"three"}`+"\n")
+
+		// 🎯 Then the last line arrives too, and only once
+		assert.Equal(t, received{messages("one", "two"), 2}, atFirst)
+		assert.Equal(t, received{messages("three"), 3}, receive(t, stream, 1))
+	})
+
 	t.Run("a file that starts over is still followed", func(t *testing.T) {
 		// 🎬 Given an open log file
 		path := logFile(t, `{"msg":"first run"}`+"\n"+`{"msg":"still the first run"}`+"\n")

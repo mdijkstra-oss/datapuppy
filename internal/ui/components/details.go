@@ -108,7 +108,7 @@ func (f Detail) view(line string, first, selected bool, nameWidth, valueWidth in
 	}
 	value := look{text: f.Tone.color(), ground: ground}
 	if f.Picked {
-		value = look{text: tokens.Bright, ground: tokens.Accent, bold: true}
+		value = look{text: tokens.OnAccent, ground: tokens.Accent, bold: true}
 	}
 	label, tick := "", "  "
 	if first {

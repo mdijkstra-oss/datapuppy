@@ -73,13 +73,23 @@ func SameAs(line Line, name string, summary schema.Summary) (Filter, bool) {
 		return Filter{}, false
 	}
 	if items, isList := value.([]any); isList {
-		if len(items) == 0 {
+		at := slices.IndexFunc(items, isSingle)
+		if at < 0 {
 			return Filter{}, false
 		}
-		value = items[0]
+		value = items[at]
 	}
 	text := Show(value)
 	return Filter{Field: name, Op: op, Value: text}, text != ""
+}
+
+// isSingle is false for a list, an object and null.
+func isSingle(value any) bool {
+	switch value.(type) {
+	case nil, []any, map[string]any:
+		return false
+	}
+	return true
 }
 
 // Show writes a value as it was logged.

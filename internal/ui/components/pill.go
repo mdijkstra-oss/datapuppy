@@ -19,10 +19,10 @@ type Pill struct {
 }
 
 func (p Pill) View() string {
-	name := look{text: tokens.Text, ground: tokens.Line}
-	value := look{text: tokens.Bright, ground: tokens.Accent, bold: true}
+	name := look{text: tokens.Text, ground: tokens.Tag}
+	value := look{text: tokens.OnAccent, ground: tokens.Accent, bold: true}
 	if p.Tone != Quiet {
-		value.ground = tokens.Mix(p.Tone.color(), tokens.Background, .3)
+		value.ground = tokens.Mix(p.Tone.color(), tokens.Shade, .3)
 	}
 	if p.Excludes {
 		name.text, value.ground = tokens.Danger, tokens.Faint

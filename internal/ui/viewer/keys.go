@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -17,7 +18,8 @@ func do(change func(*Model)) action {
 
 func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	name := k.String()
-	if name == "ctrl+c" {
+	isTyping := m.focus == onFilters || m.focus == onColumns || m.focus == onName
+	if name == "ctrl+c" || name == "q" && !isTyping {
 		return tea.Quit
 	}
 	switch m.focus {
@@ -30,17 +32,27 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	case onName:
 		m.nameKey(name, k.Key().Text)
 	case onHelp:
-		m.focus = onTable
-	case onDetails:
-		if act, ok := detailKeys[name]; ok {
-			act(m)
-			return nil
+		if name == "esc" || name == "enter" || name == "?" {
+			m.back()
 		}
-		return m.tableKey(name)
+	case onDetails:
+		return m.detailKey(name)
 	case onTable:
 		return m.tableKey(name)
 	}
 	return nil
+}
+
+// detailKey leaves what has nothing to do with the event to the table.
+func (m *Model) detailKey(name string) tea.Cmd {
+	if m.moveField(name) {
+		return nil
+	}
+	if act, ok := detailKeys[name]; ok {
+		act(m)
+		return nil
+	}
+	return m.tableKey(name)
 }
 
 func (m *Model) tableKey(name string) tea.Cmd {
@@ -54,16 +66,16 @@ func (m *Model) tableKey(name string) tea.Cmd {
 }
 
 var tableKeys = map[string]action{
-	"q":         func(*Model) tea.Cmd { return tea.Quit },
 	"/":         do((*Model).startTyping),
-	"?":         do(func(m *Model) { m.focus = onHelp }),
+	"?":         do(func(m *Model) { m.goTo(onHelp) }),
 	"h":         do((*Model).startBrush),
 	"c":         do((*Model).openPicker),
 	"n":         do((*Model).newTab),
 	"x":         do((*Model).closeTab),
-	"r":         do(func(m *Model) { m.focus, m.newName = onName, m.tabs.Open().Title() }),
+	"r":         do(func(m *Model) { m.goTo(onName); m.newName = m.tabs.Open().Title() }),
 	"t":         do(func(m *Model) { m.times = (m.times + 1) % timeStyles }),
-	"space":     do((*Model).pause),
+	"p":         do((*Model).pause),
+	"backspace": do((*Model).removeInTheWay),
 	"tab":       do(func(m *Model) { m.switchTab(m.tabs.OpenAt() + 1) }),
 	"shift+tab": do(func(m *Model) { m.switchTab(m.tabs.OpenAt() - 1) }),
 	"up":        do(func(m *Model) { m.move(-1) }),
@@ -86,6 +98,21 @@ var tableKeys = map[string]action{
 	"enter":     do((*Model).openLine),
 }
 
+// goTo remembers where someone was, so that esc can go back to it.
+func (m *Model) goTo(to focus) {
+	if m.focus == onTable || m.focus == onDetails {
+		m.from = m.focus
+	}
+	m.focus = to
+}
+
+func (m *Model) back() {
+	m.focus = onTable
+	if m.from == onDetails && m.details && len(m.tabs.Open().Places) > 0 {
+		m.focus = onDetails
+	}
+}
+
 func (m *Model) openTab(i int) {
 	if i < len(m.tabs.All()) {
 		m.switchTab(i)
@@ -99,6 +126,7 @@ func (m *Model) switchTab(i int) {
 }
 
 func (m *Model) newTab() {
+	m.focus = onTable
 	m.tabs.Create()
 	m.changed()
 	m.startTyping()
@@ -132,15 +160,22 @@ func (m *Model) move(by int) {
 }
 
 func (m *Model) sort() {
-	m.tabs.SortBy(m.allColumns()[m.place().column])
+	m.tabs.SortBy(m.allColumns()[m.pickedColumn()])
 	m.changed()
 }
 
 func (m *Model) openLine() {
-	tab := m.tabs.Open()
-	if len(tab.Places) > 0 {
+	if len(m.tabs.Open().Places) > 0 {
 		m.details, m.focus, m.field = true, onDetails, 0
-	} else if at := m.place().remove; at < len(tab.Query.Filters) {
+		return
+	}
+	m.removeInTheWay()
+}
+
+// removeInTheWay removes the selected filter when nothing matches.
+func (m *Model) removeInTheWay() {
+	tab := m.tabs.Open()
+	if at := m.place().remove; len(tab.Places) == 0 && at < len(tab.Query.Filters) {
 		m.tabs.RemoveFilter(at)
 		m.place().remove = 0
 		m.changed()
@@ -161,9 +196,9 @@ func (m *Model) nameKey(name, text string) {
 	switch name {
 	case "enter":
 		m.tabs.Rename(strings.TrimSpace(m.newName))
-		m.focus = onTable
+		m.back()
 	case "esc":
-		m.focus = onTable
+		m.back()
 	case "backspace":
 		m.newName = withoutLast(m.newName)
 	case "ctrl+u":
@@ -197,16 +232,33 @@ func (m *Model) click(x, y int) {
 	}
 	switch spot, at := m.screen().At(x, y); spot {
 	case screens.OnTab:
-		m.focus = onTable
+		m.leave()
 		m.switchTab(at)
 	case screens.OnFilters:
 		if m.focus != onFilters {
+			m.leave()
 			m.startTyping()
 		}
 	case screens.OnRow:
-		m.focus = onTable
-		m.tabs.Select(m.place().offset + at)
+		line := m.tabs.Open().Places[m.place().offset+at]
+		m.leave() // this can bring a filter back, and move the lines
+		if at := slices.Index(m.tabs.Open().Places, line); at >= 0 {
+			m.tabs.Select(at)
+		}
 	case screens.Nowhere:
+	}
+}
+
+// leave goes back to the table, and puts back a filter that was being edited.
+func (m *Model) leave() {
+	was := m.focus
+	m.focus = onTable
+	switch was {
+	case onFilters:
+		m.cancel()
+	case onChart:
+		m.look()
+	default:
 	}
 }
 
@@ -224,11 +276,11 @@ func (m *Model) hints() []components.Key {
 	case onDetails:
 		return m.detailHints()
 	case onColumns:
-		return []components.Key{{Key: "↑↓", Does: "move"}, {Key: "space", Does: "show or hide"}, {Key: "enter", Does: "done"}}
+		return []components.Key{{Key: "↑↓", Does: "field"}, {Key: "enter", Does: "filter on it"}, {Key: "space", Does: m.columnHint()}, {Key: "esc", Does: "back"}}
 	case onName:
 		return []components.Key{{Key: "enter", Does: "save name"}, {Key: "esc", Does: "cancel"}}
 	case onHelp:
-		return []components.Key{{Key: "any key", Does: "close"}}
+		return []components.Key{{Key: "esc", Does: "back"}}
 	default:
 		return m.tableHints()
 	}
@@ -239,7 +291,7 @@ func (m *Model) tableHints() []components.Key {
 	if m.tabs.Paused() {
 		pause = "resume"
 	}
-	last := []components.Key{{Key: "n", Does: "new tab"}, {Key: "space", Does: pause}, {Key: "?", Does: "all keys"}}
+	last := []components.Key{{Key: "n", Does: "new tab"}, {Key: "p", Does: pause}, {Key: "?", Does: "all keys"}}
 	if tab := m.tabs.Open(); len(tab.Places) == 0 && len(tab.Query.Filters) > 0 {
 		return append([]components.Key{{Key: "↑↓", Does: "pick a filter"}, {Key: "enter", Does: "remove it"}, {Key: "/", Does: "filter"}}, last...)
 	}
@@ -249,19 +301,23 @@ func (m *Model) tableHints() []components.Key {
 
 var allKeys = []components.Key{
 	{Key: "/", Does: "filter by field, or search any word"},
-	{Key: "← in the filter bar", Does: "edit, exclude or remove a pill"},
-	{Key: "-", Does: "start a filter with it to exclude"},
+	{Key: "← in the filter bar", Does: "go to the filters you have"},
+	{Key: "-", Does: "exclude"},
+	{Key: "backspace", Does: "remove the selected filter"},
 	{},
-	{Key: "n  r  x", Does: "new, rename, close tab"},
-	{Key: "tab  1-9", Does: "switch tab"},
+	{Key: "enter", Does: "open an event, or filter on a field"},
+	{Key: "space", Does: "show or hide the column of a field"},
+	{Key: "s", Does: "sort by the selected column or field"},
+	{Key: "esc", Does: "back"},
 	{},
-	{Key: "↑ ↓", Does: "move through events"},
-	{Key: "← →  then  s", Does: "pick a column, then sort by it"},
-	{Key: "enter", Does: "open the event"},
+	{Key: "↑ ↓  pgup  home", Does: "move through events or fields"},
+	{Key: "← →", Does: "select a column"},
 	{Key: "h", Does: "select a time range on the chart"},
 	{Key: "c", Does: "choose columns"},
 	{Key: "t", Does: "clock, relative or full time"},
-	{Key: "space", Does: "pause or resume live events"},
+	{Key: "n  r  x", Does: "new, rename, close tab"},
+	{Key: "tab  1-9", Does: "switch tab"},
+	{Key: "p", Does: "pause or resume live events"},
 	{Key: "y", Does: "copy the event as JSON"},
 	{Key: "q", Does: "quit"},
 }

@@ -86,7 +86,7 @@ func (t *Tabs) Zoom(from, to time.Time) int {
 func (t *Tabs) setFilters(filters []query.Filter) {
 	tab := t.Open()
 	tab.Query.Filters = filters
-	tab.Selected, tab.Above = 0, 0
+	tab.Selected, tab.Above, tab.Below = 0, 0, 0
 	t.Refresh()
 }
 
@@ -112,7 +112,7 @@ func (t *Tabs) SortBy(field string) {
 	default:
 		q.Sort, q.Ascending = "", false
 	}
-	t.Open().Selected, t.Open().Above = 0, 0
+	t.Open().Selected, t.Open().Above, t.Open().Below = 0, 0, 0
 	t.Refresh()
 }
 
@@ -142,7 +142,7 @@ func (t *Tabs) chooseColumns(tab *Tab) {
 	wanted := query.Columns(usual, append([]query.Filter{{Field: tab.Query.Sort}}, tab.Query.Filters...))
 	extra := slices.Clone(wanted[:len(wanted)-len(t.start)])
 	for _, name := range t.standOut(tab) {
-		if !slices.Contains(wanted, name) {
+		if !slices.Contains(wanted, name) && !query.AlwaysShown(t.log.Summary, name) {
 			extra = append(extra, name)
 		}
 	}

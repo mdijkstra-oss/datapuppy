@@ -11,34 +11,74 @@ import (
 
 // Surfaces, from the back to the front.
 var (
-	Background  = lipgloss.Color("#19181F")
-	Panel       = lipgloss.Color("#201F28")
-	Selected    = lipgloss.Color("#2E2B40")
-	SelectedDim = lipgloss.Color("#24232C") // selected, while the focus is elsewhere
-	Line        = lipgloss.Color("#3A3943")
-	Ghost       = lipgloss.Color("#33313D") // where a chart has nothing
+	Background  color.Color
+	Panel       color.Color
+	Selected    color.Color
+	SelectedDim color.Color // selected, while the focus is elsewhere
+	Line        color.Color
+	Tag         color.Color // behind the name of a filter
+	Ghost       color.Color // where a chart has nothing
 )
 
 // Text, from weak to strong.
 var (
-	Faint  = lipgloss.Color("#5F5D6B")
-	Muted  = lipgloss.Color("#8A8798")
-	Text   = lipgloss.Color("#C9C6D3")
-	Bright = lipgloss.Color("#FFFAF1")
+	Faint    color.Color
+	Muted    color.Color
+	Text     color.Color
+	Bright   color.Color
+	OnAccent color.Color // on a strong colour, such as Accent
 )
 
 // Meaning.
 var (
-	Accent     = lipgloss.Color("#6B50FF")
-	AccentSoft = lipgloss.Color("#9B87FF")
-	Focus      = lipgloss.Color("#FF60FF")
-	Danger     = lipgloss.Color("#FF577D")
-	Warning    = lipgloss.Color("#F5D76E")
-	Success    = lipgloss.Color("#12C78F")
-	Notice     = lipgloss.Color("#68FFD6")
-	info       = lipgloss.Color("#5CB8FF")
-	Info       = Mix(info, Muted, .45)
+	Accent     color.Color
+	AccentSoft color.Color
+	Focus      color.Color
+	Danger     color.Color
+	Warning    color.Color
+	Success    color.Color
+	Notice     color.Color
+	Info       color.Color
 )
+
+// Shade makes a colour deeper, so that OnAccent can be read on it.
+var Shade color.Color
+
+func init() { UseLight(false) }
+
+// UseLight chooses the colours for a light or a dark terminal. They are those of
+// Catppuccin: Latte and Mocha. Some of Latte are too pale for text, so those are
+// made deeper.
+func UseLight(light bool) {
+	c := lipgloss.LightDark(!light)
+	pick := func(latte, mocha string) color.Color { return c(lipgloss.Color(latte), lipgloss.Color(mocha)) }
+	deeper := func(latte string, part float64, mocha string) color.Color {
+		return c(Mix(lipgloss.Color(latte), color.Black, part), lipgloss.Color(mocha))
+	}
+
+	Background = pick("#EFF1F5", "#1E1E2E")
+	Panel = pick("#E6E9EF", "#181825")
+	Selected = pick("#CCD0DA", "#313244")
+	SelectedDim = pick("#DCE0E8", "#282838")
+	Line = pick("#ACB0BE", "#585B70")
+	Tag = pick("#CCD0DA", "#313244")
+	Ghost = pick("#CCD0DA", "#313244")
+
+	Faint = deeper("#6C6F85", .25, "#9399B2")
+	Muted = deeper("#5C5F77", .15, "#A6ADC8")
+	Text = pick("#4C4F69", "#CDD6F4")
+	Bright = deeper("#4C4F69", .5, "#FFFFFF")
+	OnAccent, Shade = pick("#FFFFFF", "#11111B"), pick("#4C4F69", "#1E1E2E")
+
+	Accent = pick("#8839EF", "#CBA6F7")
+	AccentSoft = deeper("#1E66F5", .25, "#B4BEFE")
+	Focus = deeper("#EA76CB", .5, "#F5C2E7")
+	Danger = deeper("#D20F39", .15, "#F38BA8")
+	Warning = deeper("#DF8E1D", .5, "#F9E2AF")
+	Success = deeper("#40A02B", .45, "#A6E3A1")
+	Notice = deeper("#179299", .4, "#94E2D5")
+	Info = deeper("#1E66F5", .3, "#89B4FA")
+}
 
 // Symbols.
 const (
@@ -56,6 +96,7 @@ const (
 	MoreLeft    = "←"
 	MoreRight   = "→"
 	Ellipsis    = "…"
+	NewLine     = "↵"
 	RuleOn      = "━"
 	Rule        = "─"
 	Side        = "│"

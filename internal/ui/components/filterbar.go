@@ -79,15 +79,15 @@ func (w *wrapper) put(text string) {
 func (w *wrapper) putDraft(d Draft) {
 	var text string
 	if d.Not {
-		text += paint(" not ", look{text: tokens.Danger, ground: tokens.Line})
+		text += paint(" not ", look{text: tokens.Danger, ground: tokens.Tag})
 	}
 	if d.Name != "" {
-		text += paint(" "+d.Name+" ", look{text: tokens.Text, ground: tokens.Line}) + " "
+		text += paint(" "+d.Name+" ", look{text: tokens.Text, ground: tokens.Tag}) + " "
 	}
-	w.put(text + colored(d.Text, tokens.Bright))
+	w.put(text + colored(strings.ReplaceAll(d.Text, "\n", tokens.NewLine), tokens.Bright))
 	w.cursorY = len(w.lines) - 1
 	w.cursorX = ansi.StringWidth(w.lines[w.cursorY])
-	w.add(colored(cut(d.Ghost, w.room-w.cursorX), tokens.Faint) + " ")
+	w.add(colored(cut(OneLine(d.Ghost), w.room-w.cursorX), tokens.Faint) + " ")
 }
 
 func filterBarPreviews() []Preview {

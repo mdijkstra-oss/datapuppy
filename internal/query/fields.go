@@ -131,14 +131,15 @@ func Columns(summary schema.Summary, filters []Filter) []string {
 	var columns []string
 	for _, f := range slices.Backward(filters) {
 		seen := slices.Contains(columns, f.Field) || slices.Contains(summary.Columns, f.Field)
-		if f.Field != "" && !seen && !alwaysShown(summary, f.Field) {
+		if f.Field != "" && !seen && !AlwaysShown(summary, f.Field) {
 			columns = append(columns, f.Field)
 		}
 	}
 	return append(columns, summary.Columns...)
 }
 
-func alwaysShown(summary schema.Summary, name string) bool {
+// AlwaysShown is true for a time, level or message, whatever a file calls it.
+func AlwaysShown(summary schema.Summary, name string) bool {
 	return slices.ContainsFunc(roles, func(r role) bool {
 		return slices.Contains(r.namesIn(summary), name)
 	}) || isPresentRole(summary, name)

@@ -55,16 +55,12 @@ func (m *Model) detailPanel() components.Details {
 }
 
 var detailKeys = map[string]func(*Model){
-	"up":    func(m *Model) { m.field = max(0, m.field-1) },
-	"k":     func(m *Model) { m.field = max(0, m.field-1) },
-	"down":  (*Model).nextField,
-	"j":     (*Model).nextField,
 	"[":     func(m *Model) { m.move(-1) },
 	"]":     func(m *Model) { m.move(1) },
 	"enter": (*Model).onlyThis,
-	"=":     (*Model).onlyThis,
 	"-":     (*Model).notThis,
-	"c": func(m *Model) {
+	"s":     (*Model).sortByField,
+	"space": func(m *Model) {
 		if name, ok := m.pickedField(); ok && !m.isLevel(name) {
 			m.toggleColumn(name)
 		} else if ok {
@@ -81,9 +77,47 @@ func (m *Model) isLevel(name string) bool {
 	return m.tabs.Summary().NamesIn(line.File).Level == name
 }
 
-func (m *Model) nextField() {
+// moveField is for the keys that move through events in the table.
+func (m *Model) moveField(key string) bool {
+	same := map[string]string{"k": "up", "j": "down", "ctrl+u": "pgup", "ctrl+d": "pgdown", "g": "home", "G": "end"}
+	if other, ok := same[key]; ok {
+		key = other
+	}
 	line, _, _ := m.selected()
-	m.field = max(0, min(len(m.fieldsOf(line))-1, m.field+1))
+	last := len(m.fieldsOf(line)) - 1
+	by, ok := steps(key, last)
+	if ok {
+		m.field = max(0, min(last, m.field+by))
+	}
+	return ok
+}
+
+func (m *Model) sortByField() {
+	name, ok := m.pickedField()
+	if !ok {
+		return
+	}
+	if m.isLevel(name) {
+		name = fixedColumns[levelColumn]
+	}
+	m.stayingHere(func() { m.tabs.SortBy(name) })
+}
+
+// stayingHere keeps the same line and field selected.
+func (m *Model) stayingHere(change func()) {
+	line, _ := m.tabs.SelectedPlace()
+	field := m.field
+	change()
+	m.tabs.Select(slices.Index(m.tabs.Open().Places, line))
+	m.changed()
+	m.field = field
+}
+
+// keepField is for when another event has fewer fields.
+func (m *Model) keepField() {
+	if line, _, ok := m.selected(); ok && m.details {
+		m.field = max(0, min(m.field, len(m.fieldsOf(line))-1))
+	}
 }
 
 func (m *Model) pickedField() (string, bool) {
@@ -114,17 +148,14 @@ func (m *Model) onlyThis() {
 	if !ok {
 		return
 	}
-	line, _ := m.tabs.SelectedPlace()
-	field := m.field
-	filters := m.tabs.Open().Query.Filters
-	if at := slices.Index(filters, filter); at >= 0 {
-		m.tabs.RemoveFilter(at)
-	} else {
-		m.flash(m.tabs.Filter(filter, len(filters)))
-	}
-	m.tabs.Select(slices.Index(m.tabs.Open().Places, line))
-	m.changed()
-	m.field = field
+	m.stayingHere(func() {
+		filters := m.tabs.Open().Query.Filters
+		if at := slices.Index(filters, filter); at >= 0 {
+			m.tabs.RemoveFilter(at)
+		} else {
+			m.flash(m.tabs.Filter(filter, len(filters)))
+		}
+	})
 }
 
 func (m *Model) notThis() {
@@ -144,18 +175,15 @@ func (m *Model) notThis() {
 }
 
 func (m *Model) detailHints() []components.Key {
-	last := []components.Key{{Key: "[ ]", Does: "prev/next event"}, {Key: "esc", Does: "close"}}
+	last := []components.Key{{Key: "[ ]", Does: "prev/next event"}, {Key: "esc", Does: "back"}}
 	name, ok := m.pickedField()
 	if !ok {
 		return last
 	}
-	only, column := "only this", "add column"
-	if slices.Contains(m.tabs.Open().Columns, name) {
-		column = "remove column"
-	}
+	only := "only this"
 	line, _, _ := m.selected()
 	if same, ok := query.SameAs(line, name, m.tabs.Summary()); ok && slices.Contains(m.tabs.Open().Query.Filters, same) {
 		only = "remove filter"
 	}
-	return append([]components.Key{{Key: "↑↓", Does: "field"}, {Key: "enter", Does: only}, {Key: "-", Does: "exclude"}, {Key: "c", Does: column}}, last...)
+	return append([]components.Key{{Key: "↑↓", Does: "field"}, {Key: "enter", Does: only}, {Key: "-", Does: "exclude"}, {Key: "space", Does: m.columnHint()}}, last...)
 }

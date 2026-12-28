@@ -24,7 +24,7 @@ type typing struct {
 }
 
 func (m *Model) startTyping() {
-	m.focus = onFilters
+	m.goTo(onFilters)
 	m.restart()
 	m.typing.closed = false
 	m.suggest()
@@ -58,7 +58,7 @@ func (m *Model) typingKey(name, text string) {
 var typingKeys = map[string]func(*Model){
 	"esc": func(m *Model) {
 		if m.typing.text == "" && m.typing.editing == nil {
-			m.focus = onTable
+			m.back()
 			return
 		}
 		m.cancel()
@@ -102,9 +102,7 @@ var pillKeys = map[string]func(*Model){
 	},
 	"backspace": (*Model).removePill,
 	"delete":    (*Model).removePill,
-	"x":         (*Model).removePill,
 	"-":         func(m *Model) { m.tabs.Flip(m.typing.pill); m.changed() },
-	"!":         func(m *Model) { m.tabs.Flip(m.typing.pill); m.changed() },
 	"enter":     (*Model).editPill,
 	"esc":       func(m *Model) { m.typing.pill = -1 },
 }
@@ -175,7 +173,8 @@ func (m *Model) typeLetter(letter string) {
 		letter = string(query.Equals)
 	}
 	// A comparison after half a name means the suggested field.
-	if strings.Contains("=<>!~", letter) && typed.Field.Name == "" && typed.Rest != "" && t.option >= 0 && t.option < len(t.suggestions) {
+	isWhole := query.SoFar(t.text+" ", m.tabs.Summary()).Field.Name != ""
+	if strings.Contains("=<>!~", letter) && !isWhole && typed.Rest != "" && t.option >= 0 && t.option < len(t.suggestions) {
 		if field := t.suggestions[t.option].Text; strings.HasSuffix(field, " ") {
 			t.text = field
 		}
@@ -206,9 +205,24 @@ func (m *Model) suggest() {
 		if !strings.HasSuffix(t.suggestions[0].Text, " ") && isOpen {
 			t.option = -1
 		}
-		exact := slices.IndexFunc(t.suggestions, func(s query.Suggestion) bool { return s.Label == typed.Rest })
-		t.option = max(t.option, exact)
 	}
+	// What is typed in full is meant, also if something longer is more common.
+	exact := slices.IndexFunc(t.suggestions, func(s query.Suggestion) bool { return strings.EqualFold(s.Label, typed.Rest) })
+	if typed.Rest != "" && exact >= 0 {
+		t.option = exact
+	}
+	m.fillDropdown()
+}
+
+// suggestAgain is for when lines came in, and keeps what is highlighted.
+func (m *Model) suggestAgain() {
+	t := &m.typing
+	before := ""
+	if t.option >= 0 && t.option < len(t.suggestions) {
+		before = t.suggestions[t.option].Text
+	}
+	m.suggest()
+	t.option = slices.IndexFunc(t.suggestions, func(s query.Suggestion) bool { return s.Text == before })
 	m.fillDropdown()
 }
 
@@ -322,9 +336,9 @@ func (m *Model) ghost(typed query.Typed) string {
 func (m *Model) typingHints() []components.Key {
 	switch {
 	case m.typing.pill >= 0:
-		return []components.Key{{Key: "enter", Does: "edit"}, {Key: "-", Does: "flip"}, {Key: "backspace", Does: "remove"}, {Key: "←→", Does: "move"}, {Key: "esc", Does: "back"}}
+		return []components.Key{{Key: "enter", Does: "edit"}, {Key: "-", Does: "exclude or include"}, {Key: "backspace", Does: "remove"}, {Key: "←→", Does: "move"}, {Key: "esc", Does: "back"}}
 	case m.typing.text == "":
-		return []components.Key{{Key: "↑↓", Does: "pick a field"}, {Key: "←", Does: "edit pills"}, {Key: "-", Does: "exclude"}, {Key: "enter", Does: "done"}}
+		return []components.Key{{Key: "↑↓", Does: "field"}, {Key: "←", Does: "edit filters"}, {Key: "-", Does: "exclude"}, {Key: "enter", Does: "done"}}
 	}
 	return []components.Key{{Key: "↑↓", Does: "pick"}, {Key: "enter", Does: "accept"}, {Key: "backspace", Does: "step back"}, {Key: "esc", Does: "cancel"}}
 }

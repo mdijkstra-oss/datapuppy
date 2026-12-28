@@ -23,10 +23,11 @@ type Table struct {
 	Focused bool
 	Columns []Column
 	Rows    []Row
-	Before  bool // there are columns to the left that do not fit
-	After   int  // how many there are to the right
-	Badge   string
-	BadgeAt int    // the column that has room for it
+	Before  bool   // there are columns to the left that do not fit
+	After   int    // how many there are to the right
+	Badge   string // in the heading, about lines above
+	Under   string // a badge for Foot, about lines below
+	BadgeAt int    // the column that has room for them
 	Empty   string // what to show without rows
 }
 
@@ -99,17 +100,34 @@ func (t Table) withBadge(head string) string {
 	if t.Badge == "" || t.BadgeAt >= len(t.Columns) {
 		return head
 	}
-	badge := paint(" "+t.Badge+" ", look{text: tokens.Bright, ground: tokens.Accent, bold: true})
+	badge, at := badge(t.Badge), t.badgePlace()
 	column := t.Columns[t.BadgeAt]
-	after := ansi.StringWidth(column.Label) + 2*ColumnGap
-	if column.Width <= after+ansi.StringWidth(badge) {
+	if column.Width <= ansi.StringWidth(column.Label)+2*ColumnGap+ansi.StringWidth(badge) {
 		return head
 	}
-	at := 2 + after
+	return ansi.Cut(head, 0, at) + badge + ansi.Cut(head, at+ansi.StringWidth(badge), t.Width)
+}
+
+// Foot is the line under the table, with the badge in the same place as in the heading.
+func (t Table) Foot() string {
+	if t.Under == "" || t.BadgeAt >= len(t.Columns) {
+		return ""
+	}
+	badge := badge(t.Under)
+	return blank(max(0, min(t.badgePlace(), t.Width-ansi.StringWidth(badge))), nil) + badge
+}
+
+func badge(text string) string {
+	return paint(" "+text+" ", look{text: tokens.OnAccent, ground: tokens.Accent, bold: true})
+}
+
+// badgePlace is after the label of its column.
+func (t Table) badgePlace() int {
+	at := 2 + ansi.StringWidth(t.Columns[t.BadgeAt].Label) + 2*ColumnGap
 	for _, before := range t.Columns[:t.BadgeAt] {
 		at += before.Width + ColumnGap
 	}
-	return ansi.Cut(head, 0, at) + badge + ansi.Cut(head, at+ansi.StringWidth(badge), t.Width)
+	return at
 }
 
 func (c Column) heading(focused bool) string {

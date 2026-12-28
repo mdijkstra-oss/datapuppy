@@ -11,6 +11,7 @@ import (
 	"structured-logs-tui/internal/schema"
 	"structured-logs-tui/internal/tabs"
 	"structured-logs-tui/internal/ui/components"
+	"structured-logs-tui/internal/ui/tokens"
 )
 
 type focus int
@@ -32,15 +33,17 @@ type Model struct {
 	now   time.Time
 	tabs  *tabs.Tabs
 
-	width, height int
-	focus         focus
-	places        map[*tabs.Tab]*place
-	parts         []query.Part // the chart
-	without       []int        // lines without each filter, if nothing matches
-	stale         bool         // lines came in that are not shown yet
-	shown         int          // how many lines there were at the last refresh
-	refreshed     time.Time
-	refreshTook   time.Duration
+	width, height   int
+	focus           focus
+	from            focus // the table or an event, to go back to
+	places          map[*tabs.Tab]*place
+	parts           []query.Part // the chart
+	without         []int        // lines without each filter, if nothing matches
+	stale           bool         // lines came in that are not shown yet
+	shown           int          // how many lines there were at the last refresh
+	refreshed       time.Time
+	knowsBackground bool
+	refreshTook     time.Duration
 
 	typing  typing
 	brush   brush
@@ -57,10 +60,11 @@ type Model struct {
 
 // place is where someone is in a tab.
 type place struct {
-	offset int // the first row on the screen
-	column int // selected, counted over all of them
-	first  int // the first column shown after the time and level
-	remove int // the selected filter when nothing matches
+	offset int    // the first row on the screen
+	column string // picked, empty for one of the fixed ones
+	fixed  int    // which of those
+	first  int    // the first column shown after the time and level
+	remove int    // the selected filter when nothing matches
 }
 
 // ArrivedMsg says that lines came in, and EndedMsg that no more will come.
@@ -78,7 +82,8 @@ func New(name string, clock func() time.Time) *Model {
 	}
 }
 
-func (m *Model) Init() tea.Cmd { return nil }
+// Init asks whether the terminal is light or dark. Without an answer it is dark.
+func (m *Model) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.now = m.clock()
@@ -93,6 +98,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case EndedMsg:
 		m.ended, m.failed = true, msg.Err
 		m.refresh()
+	case tea.BackgroundColorMsg:
+		m.knowsBackground = true
+		tokens.UseLight(!msg.IsDark())
 	case FrameMsg:
 		m.motion.frame()
 	default:
@@ -100,6 +108,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	m.refreshIfDue()
 	m.scroll()
+	m.keepField()
 	m.motion.aim(m.dropdownHeight())
 	return m, tea.Batch(cmd, m.nextFrame())
 }
@@ -167,7 +176,13 @@ func (m *Model) keepingPlace(change func()) {
 
 // look works out what is slow to know, so that drawing stays quick.
 func (m *Model) look() {
-	m.parts = m.tabs.OverTime(m.layout().Width)
+	if len(m.tabs.Open().Places) == 0 && m.focus == onDetails {
+		m.focus = onTable // the event that was open is not here
+	}
+	// While someone selects a period, the chart stays as it is.
+	if width := m.layout().Width; m.focus != onChart || len(m.parts) != width {
+		m.parts = m.tabs.OverTime(width)
+	}
 	m.without = nil
 	if len(m.tabs.Open().Places) == 0 {
 		m.without = m.tabs.CountWithout()
@@ -175,7 +190,7 @@ func (m *Model) look() {
 	m.brush.to = max(0, min(m.brush.to, len(m.parts)-1))
 	m.brush.from = max(0, min(m.brush.from, len(m.parts)-1))
 	if m.focus == onFilters {
-		m.suggest()
+		m.suggestAgain()
 	}
 }
 

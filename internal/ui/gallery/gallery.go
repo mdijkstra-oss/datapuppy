@@ -8,7 +8,11 @@ import (
 
 	"structured-logs-tui/internal/ui/components"
 	"structured-logs-tui/internal/ui/screens"
+	"structured-logs-tui/internal/ui/tokens"
 )
+
+// UseLight shows everything as in a light or a dark terminal.
+func UseLight(light bool) { tokens.UseLight(light) }
 
 // All gives the components and screens, whose previews are in their own files, and
 // then the whole app.

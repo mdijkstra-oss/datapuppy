@@ -77,6 +77,7 @@ func (t TabBar) labels() []string {
 
 func (t TabBar) label(i, limit int) string {
 	tab, active := t.Tabs[i], i == t.Active
+	tab.Name = OneLine(tab.Name)
 	name := paint(cut(tab.Name, limit), look{text: tokens.Muted})
 	switch {
 	case active && t.Renaming:
