@@ -43,7 +43,12 @@ func (s *Stream) Err() error { return s.err }
 // Follow reads a file, or every log in a folder as one log, and keeps waiting
 // for more until ctx ends. It returns ErrNotALog for a file that has text but
 // no JSON object in its first 100 lines. In a folder, such files are skipped.
-func Follow(ctx context.Context, path string) (*Stream, error) {
+func Follow(ctx context.Context, path string) (*Stream, error) { return open(ctx, path, false) }
+
+// ReadAll is like Follow, but ends after what is there now.
+func ReadAll(ctx context.Context, path string) (*Stream, error) { return open(ctx, path, true) }
+
+func open(ctx context.Context, path string, once bool) (*Stream, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -63,7 +68,7 @@ func Follow(ctx context.Context, path string) (*Stream, error) {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
 	}
-	f, err := newFollower(path, info.IsDir())
+	f, err := newFollower(path, info.IsDir(), once)
 	if err != nil {
 		return nil, err
 	}

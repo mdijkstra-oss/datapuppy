@@ -67,7 +67,7 @@ func SameAs(line Line, name string, summary schema.Summary) (Filter, bool) {
 			name = r.name
 		}
 	}
-	field, value := fieldNamed(summary, name), valueOf(summary, name)(line)
+	field, value := fieldNamed(summary, name), ValueOf(summary, name)(line)
 	op := opsFor(field.Type)[0]
 	if field.Type == schema.Time || value == nil {
 		return Filter{}, false

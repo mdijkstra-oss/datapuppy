@@ -9,6 +9,7 @@ import (
 	"golang.org/x/term"
 
 	"datapuppy/internal/query"
+	"datapuppy/internal/report"
 	"datapuppy/internal/source"
 	"datapuppy/internal/tabs"
 	"datapuppy/internal/ui/viewer"
@@ -29,15 +30,22 @@ func main() {
 // newCommand reads the log from a pipe if no path is given, unless the input is
 // a terminal, because then nothing is piped in.
 func newCommand(inputIsTerminal bool) *cobra.Command {
-	return &cobra.Command{
+	var ask report.Question
+	cmd := &cobra.Command{
 		Use:          "datapuppy [file or folder]",
-		Short:        "Read structured logs from a file, a folder or a pipe",
+		Short:        "Follow or query JSON logs from a file, a folder or a pipe",
+		Long:         help,
+		Example:      examples,
 		Args:         cobra.MaximumNArgs(1),
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			stream, err := open(cmd, args, inputIsTerminal)
+			withScreen := cmd.Flags().NFlag() == 0 && term.IsTerminal(int(os.Stdout.Fd()))
+			stream, err := open(cmd, args, inputIsTerminal, withScreen)
 			if err != nil {
 				return err
+			}
+			if !withScreen {
+				return printAnswer(cmd, stream, ask)
 			}
 			return viewer.Run(cmd.Context(), nameOf(args), func() (tabs.Arrival, bool, error) {
 				update, more := <-stream.Updates()
@@ -48,9 +56,14 @@ func newCommand(inputIsTerminal bool) *cobra.Command {
 			})
 		},
 	}
+	addOptions(cmd, &ask)
+	return cmd
 }
 
-func open(cmd *cobra.Command, args []string, inputIsTerminal bool) (*source.Stream, error) {
+func open(cmd *cobra.Command, args []string, inputIsTerminal, follow bool) (*source.Stream, error) {
+	if len(args) == 1 && !follow {
+		return source.ReadAll(cmd.Context(), args[0])
+	}
 	if len(args) == 1 {
 		return source.Follow(cmd.Context(), args[0])
 	}

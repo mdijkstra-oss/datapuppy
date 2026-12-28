@@ -78,6 +78,16 @@ linters:
           deny:
             - pkg: datapuppy
               desc: tabs may import only query and schema
+        report:
+          list-mode: lax
+          files: ["**/internal/report/**"]
+          allow:
+            - datapuppy/internal/report
+            - datapuppy/internal/query
+            - datapuppy/internal/schema
+          deny:
+            - pkg: datapuppy
+              desc: report may import only query and schema
         tokens:
           list-mode: lax
           files: ["**/internal/ui/tokens/**"]
@@ -131,6 +141,7 @@ linters:
           files: ["**/cmd/**"]
           allow:
             - datapuppy/internal/source
+            - datapuppy/internal/report
             - datapuppy/internal/ui/components
             - datapuppy/internal/ui/gallery
             - datapuppy/internal/ui/viewer
@@ -141,7 +152,7 @@ linters:
               desc: a command connects source to the screen
         new-packages:
           list-mode: lax
-          files: ["**", "!**/internal/schema/**", "!**/internal/source/**", "!**/internal/query/**", "!**/internal/tabs/**", "!**/internal/ui/**", "!**/cmd/**"]
+          files: ["**", "!**/internal/schema/**", "!**/internal/source/**", "!**/internal/query/**", "!**/internal/tabs/**", "!**/internal/report/**", "!**/internal/ui/**", "!**/cmd/**"]
           deny:
             - pkg: datapuppy
               desc: a new package needs its own rule

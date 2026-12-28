@@ -53,7 +53,7 @@ func Suggest(text string, summary schema.Summary, now time.Time) []Suggestion {
 func suggestFields(summary schema.Summary, typed string) []Suggestion {
 	var suggestions []Suggestion
 	if !strings.HasPrefix(typed, `"`) {
-		for _, f := range fieldsOf(summary) {
+		for _, f := range Fields(summary) {
 			suggestions = append(suggestions, suggestField(f.Name, f.Type))
 		}
 		if typed != "" {

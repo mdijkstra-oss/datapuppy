@@ -1,6 +1,7 @@
 package query
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -50,8 +51,8 @@ func (r role) namesIn(summary schema.Summary) []string {
 	return names
 }
 
-// fieldsOf gives the time, level and message once, and then all other fields.
-func fieldsOf(summary schema.Summary) []schema.Field {
+// Fields gives the time, level and message once, and then all other fields.
+func Fields(summary schema.Summary) []schema.Field {
 	var fields []schema.Field
 	var taken []string
 	for _, r := range roles {
@@ -103,7 +104,14 @@ func (r role) combine(summary schema.Summary, names []string) schema.Field {
 			combined.Top = append(combined.Top, f.Top...)
 		}
 	}
+	slices.SortStableFunc(combined.Top, func(a, b schema.Value) int { return cmp.Compare(b.Lines, a.Lines) })
 	return combined
+}
+
+// FieldNamed also knows the names that files use for the time, level and message.
+func FieldNamed(summary schema.Summary, name string) (schema.Field, bool) {
+	field, rest, found := cutField(name, summary)
+	return field, found && rest == ""
 }
 
 func fieldNamed(summary schema.Summary, name string) schema.Field {
@@ -118,8 +126,8 @@ func fieldNamed(summary schema.Summary, name string) schema.Field {
 	return schema.Field{Name: name, Type: schema.Text}
 }
 
-// valueOf gives a function that finds the value of a field in a line.
-func valueOf(summary schema.Summary, name string) func(Line) any {
+// ValueOf gives a function that finds the value of a field in a line.
+func ValueOf(summary schema.Summary, name string) func(Line) any {
 	if r, ok := roleNamed(summary, name); ok {
 		return func(line Line) any { return line.Record.Fields[r.in(summary.NamesIn(line.File))] }
 	}

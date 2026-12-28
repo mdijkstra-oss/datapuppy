@@ -91,6 +91,25 @@ func TestFollowsAFile(t *testing.T) {
 	})
 }
 
+func TestReadsWhatIsThere(t *testing.T) {
+	// 🎬 Given a folder with two logs, and a file that is not a log
+	folder := t.TempDir()
+	write(t, folder, "a.log", `{"msg":"one"}`+"\n")
+	write(t, folder, "b.log", `{"msg":"two"}`)
+	write(t, folder, "notes.txt", strings.Repeat("no log\n", 200))
+
+	// ⚡ When it is read without following it
+	stream, err := ReadAll(t.Context(), folder)
+	require.NoError(t, err)
+	got := receive(t, stream, 2)
+
+	// 🎯 Then all lines arrive, and the stream ends
+	assert.Equal(t, received{messages("one", "two"), 2}, got)
+	_, more := <-stream.Updates()
+	assert.False(t, more)
+	assert.NoError(t, stream.Err())
+}
+
 func TestFollowsAFolder(t *testing.T) {
 	t.Run("several logs arrive as one", func(t *testing.T) {
 		// 🎬 Given a folder with the logs of two services that name their time, level and

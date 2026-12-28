@@ -21,6 +21,7 @@ const lookEvery = 200 * time.Millisecond
 type follower struct {
 	path     string
 	isFolder bool
+	once     bool // stop after what is there
 	files    []*openFile
 	started  bool // everything that was there at first has been read
 }
@@ -36,12 +37,12 @@ type openFile struct {
 	skip     bool
 }
 
-func newFollower(path string, isFolder bool) (*follower, error) {
+func newFollower(path string, isFolder, once bool) (*follower, error) {
 	path, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return nil, err
 	}
-	return &follower{path: path, isFolder: isFolder}, nil
+	return &follower{path: path, isFolder: isFolder, once: once}, nil
 }
 
 func (f *follower) close() {
@@ -60,6 +61,9 @@ func (f *follower) follow(ctx context.Context, lines chan<- textLine) error {
 			return err
 		}
 		f.started = true
+		if f.once {
+			return nil
+		}
 
 		// In a folder, a file that seems gone may be halfway a rename, so it stays open.
 		// A single file stays open until there is a new one, as the app may still write to it.

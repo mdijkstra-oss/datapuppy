@@ -72,7 +72,7 @@ func (f Filter) matcher(summary schema.Summary, now time.Time) matcher {
 		}
 	}
 
-	value, fits := valueOf(summary, f.Field), f.fits(fieldNamed(summary, f.Field).Type, now)
+	value, fits := ValueOf(summary, f.Field), f.fits(fieldNamed(summary, f.Field).Type, now)
 	return func(line Line) bool {
 		v := value(line)
 		return v != nil && fits(v)

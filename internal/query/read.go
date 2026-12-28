@@ -142,7 +142,7 @@ func cutField(text string, summary schema.Summary) (field schema.Field, rest str
 			field, rest, found, longest, exact = f, text[size:], true, size, sameCase
 		}
 	}
-	for _, f := range fieldsOf(summary) {
+	for _, f := range Fields(summary) {
 		try(f.Name, f)
 	}
 	for _, a := range aliasesOf(summary) {

@@ -48,7 +48,7 @@ func Find(log Log, q Query) []int {
 
 // sort keeps lines with equal values in the order they are in.
 func (l Log) sort(places []int, field string, ascending bool) {
-	value, kind := valueOf(l.Summary, field), fieldNamed(l.Summary, field).Type
+	value, kind := ValueOf(l.Summary, field), fieldNamed(l.Summary, field).Type
 	if kind == schema.Time {
 		sortBy(places, func(place int) time.Time {
 			at, _ := schema.ParseTime(value(l.Lines[place]))

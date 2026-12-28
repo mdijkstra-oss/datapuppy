@@ -1,14 +1,18 @@
 # datapuppy
 
-A terminal viewer for structured logs. Follow JSON logs live, filter on any field, and zoom in on the moment things went wrong.
+> **datapuppy** /ˈdeɪtəˌpʌpi/ *noun*
+>
+> 1. a terminal app for reading JSON logs.
+> 2. a young data dog. Fetches logs, digs through them, and is not allowed in the cloud.
 
 ![Filtering a live log down to its errors, selecting a time range and opening an event](docs/demo.gif)
 
-- **Works with any JSON log.** Fields, their types, and which ones hold the time, level and message are detected from the log itself.
-- **Filters with suggestions.** Fields and values are suggested as you type, with the number of matching lines.
-- **Timeline.** A chart shows when lines and errors occurred. Select a part of it to filter on that period.
-- **Tabs.** Each tab has its own filters, sorting and columns, and shows how many new lines arrived.
-- **Several files at once.** Open a folder to see its logs as one, even when each file names its fields differently.
+- Reads a file, a folder of logs or a pipe, and shows new lines as they are written.
+- Finds the fields and their types by itself, including which ones hold the time, level and message.
+- Suggests fields and values while you type a filter, with the number of matching lines.
+- Shows lines and errors over time in a chart, on which you can select a period.
+- Has tabs, each with its own filters, sorting and columns.
+- Answers the same queries without the screen, for scripts and agents.
 
 ## Install
 
@@ -30,18 +34,46 @@ Logs contain one JSON object per line.
 
 ### Filters
 
-Press `/` and type a filter. Lines have to match all filters of the tab.
+Press `/` and type a filter. Any field in the log can be used, and its type decides how it can be compared:
 
-| Filter | Finds |
+| Type | Comparisons |
 |---|---|
-| `timeout` | Lines with this text in any field |
-| `service=checkout` | An exact value |
-| `service~check` | A value that contains this text |
-| `status>=500` | Numbers, with `=` `!=` `>` `>=` `<` `<=` |
-| `level>=warn` | This level and more severe ones |
-| `tags has gift` | A list with this item |
-| `time last 15m` | Recent lines, also `time after 14:30` and `time before 14:30` |
-| `-service=checkout` | The opposite of any of these, except `time last` |
+| Text | `=` `!=` `~` (contains) `!~` |
+| Number, level | `=` `!=` `>` `>=` `<` `<=` |
+| Time | `last` `after` `before` |
+| List | `has` `!has` |
+| True or false | `=` |
+
+A `-` in front excludes what the filter finds. Text without a field is searched for in all of them. Some examples:
+
+```
+service=checkout
+path~/api/
+duration_ms>500
+level>=warn
+time last 15m
+time after 14:30
+tags has gift
+-region=eu-west
+timeout
+```
+
+Filters on different fields all have to match. With several values for one field, such as `service=checkout` and `service=search`, one of them is enough.
+
+### In scripts and for agents
+
+With any option, datapuppy prints the answer as one JSON object per line instead of opening the app.
+
+```sh
+datapuppy logs/ --fields                                   # which fields there are, with types and common values
+datapuppy logs/ -q 'level>=error' -q 'service=checkout'    # the lines that match, newest first
+datapuppy logs/ -q timeout --select time,service,message   # only these fields
+datapuppy logs/ -q 'level>=error' --count-by service       # {"service":"checkout","lines":110}
+datapuppy logs/ -q 'level>=error' --every 5m               # errors per 5 minutes
+datapuppy logs/ --sort duration_ms --limit 10              # the 10 slowest requests
+```
+
+Filters work as in the app. `time`, `level` and `message` can be used for every log, whatever it calls them. `datapuppy --help` lists all options.
 
 ### Keys
 
