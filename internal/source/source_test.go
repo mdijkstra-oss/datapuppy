@@ -61,34 +61,6 @@ func TestFollowsAFile(t *testing.T) {
 		assert.Equal(t, received{messages("one", "two"), 2}, atFirst)
 		assert.Equal(t, received{messages("three"), 3}, receive(t, stream, 1))
 	})
-
-	t.Run("a file that starts over is still followed", func(t *testing.T) {
-		// 🎬 Given an open log file
-		path := logFile(t, `{"msg":"first run"}`+"\n"+`{"msg":"still the first run"}`+"\n")
-		stream, err := Follow(t.Context(), path)
-		require.NoError(t, err)
-		receive(t, stream, 2)
-
-		// ⚡ When the app restarts and starts the file again from empty
-		require.NoError(t, os.WriteFile(path, []byte(`{"msg":"second run"}`+"\n"), 0o600))
-
-		// 🎯 Then the lines of the new run arrive too
-		assert.Equal(t, received{messages("second run"), 3}, receive(t, stream, 1))
-	})
-
-	t.Run("a file that is replaced is still followed", func(t *testing.T) {
-		// 🎬 Given an open log file
-		path := logFile(t, `{"msg":"old file"}`+"\n")
-		stream, err := Follow(t.Context(), path)
-		require.NoError(t, err)
-		receive(t, stream, 1)
-
-		// ⚡ When it is replaced by a new file with the same name
-		replace(t, path, `{"msg":"new file"}`+"\n")
-
-		// 🎯 Then the lines of the new file arrive too
-		assert.Equal(t, received{messages("new file"), 2}, receive(t, stream, 1))
-	})
 }
 
 func TestReadsWhatIsThere(t *testing.T) {
@@ -158,25 +130,141 @@ func TestFollowsAFolder(t *testing.T) {
 		assert.Equal(t, received{messages("one"), 1}, first)
 		assert.Equal(t, received{messages("two"), 2}, receive(t, stream, 1))
 	})
+}
 
-	t.Run("a log that is replaced stays the same log", func(t *testing.T) {
-		// 🎬 Given an open folder with a log
-		folder := t.TempDir()
-		path := write(t, folder, "api.log", `{"msg":"old"}`+"\n")
-		stream, err := Follow(t.Context(), folder)
-		require.NoError(t, err)
-		old, _ := receiveLines(t, stream, 1)
+func TestShowsEachLineOnce(t *testing.T) {
+	const (
+		paid   = `{"time":"2026-12-27T14:00:00Z","msg":"paid"}` + "\n"
+		failed = `{"time":"2026-12-27T14:00:01Z","msg":"failed"}` + "\n"
+		many   = 20_000
+	)
+	cases := []struct {
+		name    string
+		open    string // in the folder, or empty for the folder itself
+		given   func(t *testing.T, folder string)
+		first   int // how many lines arrive at first
+		happens func(t *testing.T, folder string)
+		arrives []Line
+	}{
+		{
+			// 🎬 Given an open log
+			// ⚡ When the app restarts and starts it again from empty
+			// 🎯 Then the lines of the new run arrive
+			name: "a log that starts over", open: "app.log", first: 2,
+			given: func(t *testing.T, folder string) {
+				write(t, folder, "app.log", says("first run", "still the first run"))
+			},
+			happens: func(t *testing.T, folder string) { write(t, folder, "app.log", says("second run")) },
+			arrives: from("app.log", "second run"),
+		},
+		{
+			// 🎬 Given an open log
+			// ⚡ When the app restarts, empties it, and at once writes more than was in it before
+			// 🎯 Then all lines of the new run arrive, from the first one on
+			name: "a log that starts over and is soon larger", open: "app.log", first: 1,
+			given:   func(t *testing.T, folder string) { write(t, folder, "app.log", says("first run")) },
+			happens: func(t *testing.T, folder string) { write(t, folder, "app.log", says("second run", "more")) },
+			arrives: from("app.log", "second run", "more"),
+		},
+		{
+			// 🎬 Given an open log
+			// ⚡ When it is replaced by a new file with the same name
+			// 🎯 Then the lines of the new file arrive
+			name: "a log that is replaced", open: "app.log", first: 1,
+			given:   func(t *testing.T, folder string) { write(t, folder, "app.log", says("old file")) },
+			happens: func(t *testing.T, folder string) { replace(t, filepath.Join(folder, "app.log"), says("new file")) },
+			arrives: from("app.log", "new file"),
+		},
+		{
+			// 🎬 Given an open folder with a log
+			// ⚡ When the log is renamed to keep it, and a new one starts under the old name
+			// 🎯 Then only the new lines arrive, and the old ones don't come in again
+			name: "a log that is renamed in an open folder", first: 1,
+			given:   func(t *testing.T, folder string) { write(t, folder, "api.log", says("old")) },
+			happens: func(t *testing.T, folder string) { replace(t, filepath.Join(folder, "api.log"), says("new")) },
+			arrives: from("api.log", "new"),
+		},
+		{
+			// 🎬 Given an open log that is really a link to the log of today
+			// ⚡ When the link is pointed at the log of tomorrow
+			// 🎯 Then the lines of tomorrow arrive, under the name of the link
+			name: "a link that moves on to another log", open: "current.log", first: 1,
+			given: func(t *testing.T, folder string) {
+				write(t, folder, "today.log", says("today"))
+				write(t, folder, "tomorrow.log", says("tomorrow"))
+				link(t, folder, "current.log", "today.log")
+			},
+			happens: func(t *testing.T, folder string) { link(t, folder, "current.log", "tomorrow.log") },
+			arrives: from("current.log", "tomorrow"),
+		},
+		{
+			// 🎬 Given an open folder with a log of only the errors
+			// ⚡ When a log of everything appears, with that same error in between, and
+			//    another line that is in it twice
+			// 🎯 Then only the lines that are not known yet arrive, each once
+			name: "a log with some of the same lines", first: 1,
+			given:   func(t *testing.T, folder string) { write(t, folder, "error.log", failed) },
+			happens: func(t *testing.T, folder string) { write(t, folder, "all.log", paid+failed+paid+says("sent")) },
+			arrives: []Line{
+				{File: "all.log", Record: schema.Record{Fields: map[string]any{"time": "2026-12-27T14:00:00Z", "msg": "paid"}}},
+				{File: "all.log", Record: messages("sent")[0]},
+			},
+		},
+		{
+			// 🎬 Given an open folder with a log of many thousands of lines, one of them huge
+			// ⚡ When it is copied, and the copy gets one more line
+			// 🎯 Then only that line arrives
+			name: "a copy of a long log", first: 2*many + 1,
+			given: func(t *testing.T, folder string) {
+				huge := says(strings.Repeat("huge ", 200_000))
+				write(t, folder, "app.log", manyLines(many, "early")+huge+manyLines(many, "late"))
+			},
+			happens: func(t *testing.T, folder string) {
+				content, err := os.ReadFile(filepath.Join(folder, "app.log"))
+				require.NoError(t, err)
+				write(t, folder, "copy.log", string(content)+says("one more"))
+			},
+			arrives: from("copy.log", "one more"),
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			folder := t.TempDir()
+			tt.given(t, folder)
+			stream, err := Follow(t.Context(), filepath.Join(folder, tt.open))
+			require.NoError(t, err)
+			receiveLines(t, stream, tt.first)
 
-		// ⚡ When the log is renamed to keep it, and a new one starts under the old name
-		replace(t, path, `{"msg":"new"}`+"\n")
-		lines, _ := receiveLines(t, stream, 1)
+			tt.happens(t, folder)
+			lines, _ := receiveLines(t, stream, len(tt.arrives))
 
-		// 🎯 Then the new lines arrive as part of the same log,
-		//    and the old lines don't come in again
-		assert.Equal(t, []Line{{File: "api.log", Record: messages("old")[0]}}, old)
-		assert.Equal(t, []Line{{File: "api.log", Record: messages("new")[0]}}, lines)
-		requireNothingYet(t, stream)
-	})
+			assert.Equal(t, tt.arrives, lines)
+			requireNothingYet(t, stream)
+		})
+	}
+}
+
+func TestKeepsUpWithThousandsOfLogs(t *testing.T) {
+	// 🎬 Given an open folder with thousands of logs
+	const logs = 2000
+	folder := t.TempDir()
+	var path string
+	for i := range logs {
+		path = write(t, folder, fmt.Sprintf("%d.log", i), says(fmt.Sprint("start ", i)))
+	}
+	stream, err := Follow(t.Context(), folder)
+	require.NoError(t, err)
+	receive(t, stream, logs)
+
+	// ⚡ When an app adds a line to one of them, and another once that has arrived
+	add(t, path, says("one"))
+	receive(t, stream, 1)
+	added := time.Now()
+	add(t, path, says("two"))
+	receive(t, stream, 1)
+
+	// 🎯 Then the second one arrives within a second
+	assert.Less(t, time.Since(added), time.Second)
 }
 
 func TestReadsAPipe(t *testing.T) {
@@ -198,6 +286,18 @@ func TestReadsAPipe(t *testing.T) {
 	assert.NoError(t, stream.Err())
 }
 
+func TestShowsEachLineOfAPipeOnce(t *testing.T) {
+	// 🎬 Given a program that pipes the same line to us twice
+	output := strings.NewReader(says("one", "one", "two"))
+
+	// ⚡ When it is read
+	stream := Read(t.Context(), output)
+
+	// 🎯 Then that line arrives once
+	assert.Equal(t, received{messages("one", "two"), 2}, receive(t, stream, 2))
+	requireEnded(t, stream)
+}
+
 func TestExplainsEarlierLinesOnceMoreIsKnown(t *testing.T) {
 	// 🎬 Given a log that starts with lines without a message, so that the first real
 	//    line can't be explained yet
@@ -208,7 +308,9 @@ func TestExplainsEarlierLinesOnceMoreIsKnown(t *testing.T) {
 	require.Equal(t, schema.Explained{}, explain(first.Summary, early)[2])
 
 	// ⚡ When more normal lines arrive
-	add(t, path, strings.Repeat(`{"level":"info","msg":"retrying"}`+"\n", 3))
+	for attempt := range 3 {
+		add(t, path, fmt.Sprintf(`{"level":"info","msg":"retrying","attempt":%d}`+"\n", attempt))
+	}
 	_, last := receiveLines(t, stream, 3)
 
 	// 🎯 Then that earlier line has its level and message after all
@@ -218,7 +320,7 @@ func TestExplainsEarlierLinesOnceMoreIsKnown(t *testing.T) {
 func TestManyLinesArriveTogether(t *testing.T) {
 	// 🎬 Given a log file with many thousands of lines
 	const lines = 20_000
-	path := logFile(t, strings.Repeat(`{"msg":"one of many"}`+"\n", lines))
+	path := logFile(t, manyLines(lines, "one of many"))
 
 	// ⚡ When it is opened
 	stream, err := Follow(t.Context(), path)
@@ -291,106 +393,4 @@ func TestRefusesWhatIsNotALog(t *testing.T) {
 	// 🎯 Then it is refused, with a message that says what was expected
 	require.ErrorIs(t, err, ErrNotALog)
 	assert.EqualError(t, err, path+": no JSON lines found, a log needs one JSON object per line")
-}
-
-const patience = 5 * time.Second
-
-// received is what came in, over one or more updates.
-type received struct {
-	Records []schema.Record
-	Total   int // lines so far, in the latest update
-}
-
-func receive(t *testing.T, stream *Stream, count int) received {
-	t.Helper()
-	lines, last := receiveLines(t, stream, count)
-	r := received{Total: last.Summary.Lines}
-	for _, line := range lines {
-		r.Records = append(r.Records, line.Record)
-	}
-	return r
-}
-
-func receiveLines(t *testing.T, stream *Stream, count int) (lines []Line, last Update) {
-	t.Helper()
-	for len(lines) < count {
-		last = next(t, stream)
-		lines = append(lines, last.Lines...)
-	}
-	return lines, last
-}
-
-func next(t *testing.T, stream *Stream) Update {
-	t.Helper()
-	select {
-	case update, ok := <-stream.Updates():
-		require.True(t, ok, "the stream ended too early")
-		return update
-	case <-time.After(patience):
-		require.Fail(t, "no update came in")
-		return Update{}
-	}
-}
-
-func explain(summary schema.Summary, lines []Line) []schema.Explained {
-	var explained []schema.Explained
-	for _, line := range lines {
-		explained = append(explained, summary.Explain(line.File, line.Record))
-	}
-	return explained
-}
-
-func requireNothingYet(t *testing.T, stream *Stream) {
-	t.Helper()
-	select {
-	case update := <-stream.Updates():
-		require.Fail(t, "something came in too early", fmt.Sprint(update.Lines))
-	case <-time.After(300 * time.Millisecond):
-	}
-}
-
-func requireEnded(t *testing.T, stream *Stream) {
-	t.Helper()
-	select {
-	case _, open := <-stream.Updates():
-		require.False(t, open, "an update came in after the end")
-	case <-time.After(patience):
-		require.Fail(t, "the stream did not end")
-	}
-}
-
-func messages(texts ...string) []schema.Record {
-	var records []schema.Record
-	for _, text := range texts {
-		records = append(records, schema.Record{Fields: map[string]any{"msg": text}})
-	}
-	return records
-}
-
-func logFile(t *testing.T, content string) string {
-	t.Helper()
-	return write(t, t.TempDir(), "app.log", content)
-}
-
-func write(t *testing.T, folder, name, content string) string {
-	t.Helper()
-	path := filepath.Join(folder, name)
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-	return path
-}
-
-// replace keeps the old file under another name, like log rotation does.
-func replace(t *testing.T, path, content string) {
-	t.Helper()
-	require.NoError(t, os.Rename(path, path+".1"))
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-}
-
-func add(t *testing.T, path, content string) {
-	t.Helper()
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
-	require.NoError(t, err)
-	_, err = io.WriteString(file, content)
-	require.NoError(t, err)
-	require.NoError(t, file.Close())
 }

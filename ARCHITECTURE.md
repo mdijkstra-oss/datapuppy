@@ -31,6 +31,12 @@ flowchart LR
 - The type of a field decides how a typed filter is read and compared. A type can change while a log grows, so the fields are passed on again with every update.
 - `tabs` keeps all records in memory, with the filters, sorting and columns of each tab. When something changes, it does the last steps again for the open tab.
 
+## Reading logs
+
+`source` polls the size and modification time of each file every 200 ms, and reads the files that changed.
+
+Lines are deduplicated by content. `source` stores a hash of each line and of each 200 KB block. When a file changes, a binary search finds the first block it hasn't seen, and reading starts there. Renamed, copied and truncated files need no special handling, and a line that appears in several files is shown once.
+
 ## Packages
 
 An arrow means "may import". `.golangci.yml` enforces this, and a new package needs its own rule there.

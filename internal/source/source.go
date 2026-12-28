@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
@@ -41,7 +42,8 @@ func (s *Stream) Updates() <-chan Update { return s.updates }
 func (s *Stream) Err() error { return s.err }
 
 // Follow reads a file, or every log in a folder as one log, and keeps waiting
-// for more until ctx ends. It returns ErrNotALog for a file that has text but
+// for more until ctx ends. A line that came in before is left out, whatever file
+// it is in. It returns ErrNotALog for a file that has text but
 // no JSON object in its first 100 lines. In a folder, such files are skipped.
 func Follow(ctx context.Context, path string) (*Stream, error) { return open(ctx, path, false) }
 
@@ -68,14 +70,7 @@ func open(ctx context.Context, path string, once bool) (*Stream, error) {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
 	}
-	f, err := newFollower(path, info.IsDir(), once)
-	if err != nil {
-		return nil, err
-	}
-	return start(ctx, func(ctx context.Context, lines chan<- textLine) error {
-		defer f.close()
-		return f.follow(ctx, lines)
-	}), nil
+	return start(ctx, newFollower(path, info.IsDir(), once).follow), nil
 }
 
 func checkStart(r io.Reader) error {
@@ -96,46 +91,38 @@ func checkStart(r io.Reader) error {
 	return nil
 }
 
-// Read reads until r or ctx ends.
+// Read reads until r or ctx ends, and also leaves out lines that came in before.
 func Read(ctx context.Context, r io.Reader) *Stream {
 	return start(ctx, func(ctx context.Context, lines chan<- textLine) error {
 		var seen judge
-		passOn := func(text string) error {
-			if err := seen.look(text); err != nil {
-				return err
+		known, reader := newKnown(), bufio.NewReader(r)
+		for {
+			text, readErr := reader.ReadString('\n')
+			if text != "" {
+				if err := passOn(ctx, lines, known, &seen, textLine{text: text}); err != nil {
+					return err
+				}
 			}
-			return send(ctx, lines, textLine{text: text})
+			if errors.Is(readErr, io.EOF) {
+				return seen.atEnd()
+			}
+			if readErr != nil {
+				return readErr
+			}
 		}
-		unended, _, err := readLines(bufio.NewReader(r), "", passOn)
-		if err == nil && unended != "" {
-			err = passOn(unended)
-		}
-		if err != nil {
-			return err
-		}
-		return seen.atEnd()
 	})
 }
 
-// readLines passes on every ended line until there is nothing more to read. It
-// takes and gives back the start of a line that has not ended yet.
-func readLines(r *bufio.Reader, unended string, passOn func(string) error) (string, int64, error) {
-	var size int64
-	for {
-		text, err := r.ReadString('\n')
-		size += int64(len(text))
-		unended += text
-		if errors.Is(err, io.EOF) {
-			return unended, size, nil
-		}
-		if err == nil {
-			err = passOn(unended)
-		}
-		if err != nil {
-			return "", size, err
-		}
-		unended = ""
+// passOn sends a line, unless it is known already.
+func passOn(ctx context.Context, lines chan<- textLine, known *known, seen *judge, line textLine) error {
+	if err := seen.look(line.text); err != nil {
+		return err
 	}
+	line.text = strings.TrimRight(line.text, "\r\n")
+	if !known.addLine([]byte(line.text)) {
+		return nil
+	}
+	return send(ctx, lines, line)
 }
 
 const linesToJudge = 100
