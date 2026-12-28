@@ -53,7 +53,9 @@ func (f *field) spread() *Spread {
 func numbersIn(texts *tally) []numberOnLines {
 	var numbers []numberOnLines
 	for text, count := range texts.counts {
-		if number, err := strconv.ParseFloat(text, 64); err == nil {
+		number, err := strconv.ParseFloat(text, 64)
+		isReal := err == nil && !math.IsNaN(number) && !math.IsInf(number, 0)
+		if isReal {
 			numbers = append(numbers, numberOnLines{number, count.lines})
 		}
 	}
@@ -92,8 +94,9 @@ func (s *Spread) Bars(count int) []int {
 	}
 	add := func(number float64, lines int) {
 		place := 0
-		if high > low {
-			place = min(count-1, int((number-low)/(high-low)*float64(count)))
+		// Halves, because the whole distance can be too large for a float64.
+		if width := high/2 - low/2; width > 0 {
+			place = min(count-1, int((number/2-low/2)/width*float64(count)))
 		}
 		bars[place] += lines
 	}

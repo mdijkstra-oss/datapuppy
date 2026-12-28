@@ -3,10 +3,12 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -197,6 +199,73 @@ func TestKnowsHowNumbersAreSpread(t *testing.T) {
 		below, _ := slices.BinarySearch(sorted, spread.At(part))
 		assert.InDelta(t, part*lines, below, lines/100, "below which value is %v of the lines", part)
 	}
+}
+
+func TestSpreadCopesWithAnyNumber(t *testing.T) {
+	notNumbers := []string{`"NaN"`, `"Infinity"`, `"-inf"`}
+	cases := []struct {
+		name   string
+		values []string
+		want   shape
+		margin float64 // how far off each bar may be
+	}{
+		{
+			// 🎬 Given durations from 1 to 30, and a few that were logged as "NaN",
+			//    "Infinity" or "-inf"
+			// ⚡ When someone asks how they are spread
+			// 🎯 Then only the real durations count
+			name:   "words for numbers that do not exist",
+			values: slices.Concat(notNumbers, upTo(30)),
+			want:   shape{Lowest: 1, Highest: 30, Bars: []int{10, 10, 10}},
+		},
+		{
+			// 🎬 Given the same words, and so many durations that not all of them are kept
+			// ⚡ When someone asks how they are spread
+			// 🎯 Then only the real durations count, and the chart is about right
+			name:   "the same words among very many numbers",
+			values: slices.Concat(notNumbers, upTo(3000)),
+			want:   shape{Lowest: 1, Highest: 3000, Bars: []int{667, 667, 667}},
+			margin: 20,
+		},
+		{
+			// 🎬 Given the lowest and the highest number a computer can hold, and 0
+			// ⚡ When someone asks how they are spread
+			// 🎯 Then there is one at the start, one in the middle and one at the end
+			name:   "numbers extremely far apart",
+			values: []string{"-1.7976931348623157e308", "0", "1.7976931348623157e308"},
+			want:   shape{Lowest: -math.MaxFloat64, Highest: math.MaxFloat64, Bars: []int{1, 1, 1}},
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			schema := New()
+			for _, value := range tt.values {
+				schema.Add([]byte(`{"took":` + value + `}`))
+			}
+
+			spread := schema.Summary(2).Fields[0].Spread
+			require.NotNil(t, spread)
+			got := shape{Lowest: spread.At(0), Highest: spread.At(1), Bars: spread.Bars(len(tt.want.Bars))}
+
+			assert.InDeltaSlice(t, tt.want.Bars, got.Bars, tt.margin)
+			got.Bars = tt.want.Bars
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// shape is what someone sees of how numbers are spread.
+type shape struct {
+	Lowest, Highest float64
+	Bars            []int
+}
+
+func upTo(highest int) []string {
+	var numbers []string
+	for i := range highest {
+		numbers = append(numbers, strconv.Itoa(i+1))
+	}
+	return numbers
 }
 
 // explanation is the content of an expected.json file.
