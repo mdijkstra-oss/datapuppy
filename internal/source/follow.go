@@ -23,6 +23,7 @@ type follower struct {
 	path     string
 	isFolder bool
 	once     bool // stop after what is there
+	open     func(path string) (*os.File, error)
 	files    map[string]*lastLook
 	known    *known
 	started  bool // everything that was there at first has been read
@@ -38,7 +39,7 @@ type lastLook struct {
 }
 
 func newFollower(path string, isFolder, once bool) *follower {
-	return &follower{path: path, isFolder: isFolder, once: once, known: newKnown()}
+	return &follower{path: path, isFolder: isFolder, once: once, open: os.Open, known: newKnown()}
 }
 
 func (f *follower) follow(ctx context.Context, lines chan<- textLine) error {
@@ -146,7 +147,7 @@ func (f *follower) paths() ([]string, error) {
 }
 
 func (f *follower) read(ctx context.Context, path string, file *lastLook, lines chan<- textLine) error {
-	opened, err := os.Open(path)
+	opened, err := f.open(path)
 	if err != nil {
 		return err
 	}

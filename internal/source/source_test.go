@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -130,6 +132,41 @@ func TestFollowsAFolder(t *testing.T) {
 		assert.Equal(t, received{messages("one"), 1}, first)
 		assert.Equal(t, received{messages("two"), 2}, receive(t, stream, 1))
 	})
+}
+
+func TestSaysWhichFileCantBeRead(t *testing.T) {
+	// 🎬 Given an open folder with a log that we may not read, and one that we may
+	folder := t.TempDir()
+	secret := write(t, folder, "a.log", says("secret"))
+	path := write(t, folder, "b.log", says("one"))
+	var mayRead atomic.Bool
+	follower := newFollower(folder, true, false)
+	follower.open = func(path string) (*os.File, error) {
+		if path == secret && !mayRead.Load() {
+			return nil, &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
+		}
+		return os.Open(path)
+	}
+	stream := start(t.Context(), follower.follow)
+
+	// ⚡ When it is read, and the other log grows
+	receive(t, stream, 1)
+	add(t, path, says("two"))
+	lines, last := receiveLines(t, stream, 1)
+
+	// 🎯 Then the new line arrives, and we are told which file can't be read and why
+	assert.Equal(t, from("b.log", "two"), lines)
+	assert.Equal(t, []string{"a.log: permission denied"}, last.CantRead)
+
+	// ⚡ When we may read it after all
+	mayRead.Store(true)
+
+	// 🎯 Then its lines arrive, and nothing is reported any more
+	lines, last = receiveLines(t, stream, 1)
+	assert.Equal(t, from("a.log", "secret"), lines)
+	for len(last.CantRead) > 0 {
+		last = next(t, stream)
+	}
 }
 
 func TestShowsEachLineOnce(t *testing.T) {
