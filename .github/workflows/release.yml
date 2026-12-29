@@ -16,7 +16,8 @@ jobs:
           fetch-depth: 0 # the changelog needs all commits since the previous tag
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: "1.26"
+          check-latest: true # for the security fixes in the newest Go
       - run: go test ./...
       - uses: goreleaser/goreleaser-action@v7
         with:
