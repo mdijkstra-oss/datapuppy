@@ -47,7 +47,7 @@ func (k *known) addBlock(block []byte) {
 }
 
 // firstUnknown halves the blocks until it finds the first one that is not known.
-func (k *known) firstUnknown(b blocks) (int, error) {
+func (k *known) firstUnknown(b parts) (int, error) {
 	var failed error
 	first := sort.Search(b.count(), func(at int) bool {
 		block, err := b.read(at)
@@ -58,16 +58,16 @@ func (k *known) firstUnknown(b blocks) (int, error) {
 	return first, failed
 }
 
-// blocks divides a file into parts of about blockSize that end where a line ends,
+// parts divides a file into parts of about blockSize that end where a line ends,
 // so that each can be read without the ones before it.
-type blocks struct {
+type parts struct {
 	file io.ReaderAt
 	size int64
 }
 
-func (b blocks) count() int { return int((b.size + blockSize - 1) / blockSize) }
+func (b parts) count() int { return int((b.size + blockSize - 1) / blockSize) }
 
-func (b blocks) read(at int) ([]byte, error) {
+func (b parts) read(at int) ([]byte, error) {
 	start, err := b.start(at)
 	if err != nil {
 		return nil, err
@@ -80,7 +80,7 @@ func (b blocks) read(at int) ([]byte, error) {
 }
 
 // start is where the first line starts that is not in the block before it.
-func (b blocks) start(at int) (int64, error) {
+func (b parts) start(at int) (int64, error) {
 	if at == 0 {
 		return 0, nil
 	}

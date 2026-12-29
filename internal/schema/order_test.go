@@ -9,11 +9,11 @@ import (
 )
 
 func TestSortsByWhatTheValuesMean(t *testing.T) {
-	missing := Record{Fields: map[string]any{}}
-	duration := func(v any) Record { return Record{Fields: map[string]any{"duration": v}} }
-	level := func(v any) Record { return Record{Fields: map[string]any{"level": v}} }
-	at := func(v any) Record { return Record{Fields: map[string]any{"at": v}} }
-	city := func(v any) Record { return Record{Fields: map[string]any{"city": v}} }
+	missing := recordOf(map[string]any{})
+	duration := func(v any) Record { return recordOf(map[string]any{"duration": v}) }
+	level := func(v any) Record { return recordOf(map[string]any{"level": v}) }
+	at := func(v any) Record { return recordOf(map[string]any{"at": v}) }
+	city := func(v any) Record { return recordOf(map[string]any{"city": v}) }
 
 	cases := []struct {
 		name     string
@@ -74,4 +74,10 @@ func TestSortsByWhatTheValuesMean(t *testing.T) {
 			assert.Equal(t, tt.down, down)
 		})
 	}
+}
+
+func recordOf(fields map[string]any) Record {
+	line, _ := json.Marshal(fields)
+	record, _ := New().Add(line)
+	return record
 }

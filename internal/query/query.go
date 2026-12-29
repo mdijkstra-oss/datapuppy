@@ -31,13 +31,17 @@ type Query struct {
 
 // Find gives the places in log.Lines of the lines that match, in order.
 func Find(log Log, q Query) []int {
-	matches := matchAll(log, q.Filters)
-	var places []int
-	for place, line := range log.Lines {
-		if matches(line) {
-			places = append(places, place)
+	found := inParts(len(log.Lines), func(from, to int) []int {
+		matches := matchAll(log, q.Filters)
+		var places []int
+		for place := from; place < to; place++ {
+			if matches(log.Lines[place]) {
+				places = append(places, place)
+			}
 		}
-	}
+		return places
+	})
+	places := slices.Concat(found...)
 	slices.Reverse(places)
 	log.sort(places, timeField, false)
 	if q.Sort != "" && (q.Sort != timeField || q.Ascending) {
@@ -66,11 +70,13 @@ func sortBy[T any](places []int, read func(place int) T, inOrder func(a, b T) in
 		value T
 	}
 	lines := make([]placed, len(places))
-	for i, place := range places {
-		lines[i] = placed{place, read(place)}
-	}
-	slices.SortStableFunc(lines, func(a, b placed) int { return inOrder(a.value, b.value) })
-	for i, line := range lines {
+	inParts(len(places), func(from, to int) any {
+		for i := from; i < to; i++ {
+			lines[i] = placed{places[i], read(places[i])}
+		}
+		return nil
+	})
+	for i, line := range sortStable(lines, func(a, b placed) int { return inOrder(a.value, b.value) }) {
 		places[i] = line.place
 	}
 }
@@ -90,12 +96,17 @@ func timeOrder(ascending bool) func(a, b time.Time) int {
 
 // Count is how many lines match.
 func Count(log Log, filters []Filter) int {
-	matches := matchAll(log, filters)
 	count := 0
-	for _, line := range log.Lines {
-		if matches(line) {
-			count++
+	for _, found := range inParts(len(log.Lines), func(from, to int) int {
+		matches, count := matchAll(log, filters), 0
+		for _, line := range log.Lines[from:to] {
+			if matches(line) {
+				count++
+			}
 		}
+		return count
+	}) {
+		count += found
 	}
 	return count
 }

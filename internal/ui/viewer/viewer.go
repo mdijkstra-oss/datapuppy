@@ -45,14 +45,17 @@ type Model struct {
 	knowsBackground bool
 	refreshTook     time.Duration
 
-	typing  typing
-	brush   brush
-	picker  picker
-	details bool
-	field   int // selected in the details
-	newName string
-	times   timeStyle
+	typing   typing
+	counting counting
+	brush    brush
+	picker   picker
+	details  bool
+	field    int // selected in the details
+	newName  string
+	times    timeStyle
 
+	wheel    wheel
+	drawn    *tea.View // the last one, nil if something changed since
 	motion   motion
 	ended    bool
 	failed   error
@@ -79,7 +82,7 @@ func New(name string, clock func() time.Time) *Model {
 	now := clock()
 	return &Model{
 		name: name, clock: clock, now: now, tabs: tabs.New(now),
-		places: map[*tabs.Tab]*place{}, typing: typing{pill: -1, option: -1}, motion: newMotion(),
+		places: map[*tabs.Tab]*place{}, typing: typing{pill: -1, option: -1},
 	}
 }
 
@@ -87,8 +90,17 @@ func New(name string, clock func() time.Time) *Model {
 func (m *Model) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.wheelLater(msg) {
+		return m, nil
+	}
+	m.drawn = nil
+	return m, m.update(msg)
+}
+
+func (m *Model) update(msg tea.Msg) tea.Cmd {
 	m.now = m.clock()
 	m.tabs.SetNow(m.now)
+	m.catchUp()
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -103,15 +115,21 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.knowsBackground = true
 		tokens.UseLight(!msg.IsDark())
 	case FrameMsg:
-		m.motion.frame()
+		m.motion.running = false
+	case countedMsg:
+		m.counted(msg)
 	default:
 		cmd = m.input(msg)
 	}
+	m.settle()
+	return tea.Batch(cmd, m.count(), m.nextFrame())
+}
+
+// settle brings the rest of the screen in line with what changed.
+func (m *Model) settle() {
 	m.refreshIfDue()
 	m.scroll()
 	m.keepField()
-	m.motion.aim(m.dropdownHeight())
-	return m, tea.Batch(cmd, m.nextFrame())
 }
 
 func (m *Model) input(msg tea.Msg) tea.Cmd {
@@ -121,7 +139,7 @@ func (m *Model) input(msg tea.Msg) tea.Cmd {
 			m.typeText(msg.Content)
 		}
 	case tea.MouseWheelMsg:
-		m.wheel(msg.Button)
+		m.turn(msg.Button)
 	case tea.MouseClickMsg:
 		m.click(msg.X, msg.Y)
 	case tea.KeyPressMsg:
@@ -135,19 +153,10 @@ func (m *Model) arrive(a tabs.Arrival) {
 	if len(a.Lines) == 0 {
 		return
 	}
-	if !m.tabs.Paused() {
-		m.motion.arrived(m.tabs.Total(), a.Old, m.now)
-	}
-	unread := map[*tabs.Tab]int{}
-	for _, tab := range m.tabs.All() {
-		unread[tab] = tab.Unread
+	if a.Old && !m.tabs.Paused() {
+		m.motion.lastOld = m.now
 	}
 	m.tabs.Add(a)
-	for _, tab := range m.tabs.All() {
-		if tab.Unread > unread[tab] {
-			m.motion.lit[tab] = m.now
-		}
-	}
 	m.stale = m.stale || !m.tabs.Paused()
 }
 

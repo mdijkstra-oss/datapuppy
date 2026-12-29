@@ -2,59 +2,92 @@ package source
 
 import (
 	"context"
-	"strings"
+	"runtime"
 	"time"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
 
 const (
-	linesAtOnce  = 1000
+	linesAtFirst = 1000 // in the first update, so that there soon is something to see
 	collectFor   = 50 * time.Millisecond
 	valuesToShow = 10
 )
 
-type textLine struct {
-	file string
-	text string
-	old  bool // it was there when the log was opened
+// block is lines that were read at once.
+type block struct {
+	file  string
+	lines []string
+	old   bool // they were there when the log was opened
 
-	isReport bool // not a line, but which files can't be read now
+	isReport bool // no lines, but which files can't be read now
 	cantRead []string
 }
 
-func start(ctx context.Context, read func(ctx context.Context, lines chan<- textLine) error) *Stream {
+// parsed is a block of which the records come later, when done is closed.
+type parsed struct {
+	block
+	records []schema.Record
+	done    chan struct{}
+}
+
+func start(ctx context.Context, read func(ctx context.Context, blocks chan<- block) error) *Stream {
 	s := &Stream{updates: make(chan Update)}
-	lines := make(chan textLine, linesAtOnce)
+	blocks, log := make(chan block), schema.New()
 	var readErr error
 	go func() {
-		defer close(lines)
-		readErr = read(ctx, lines)
+		defer close(blocks)
+		readErr = read(ctx, blocks)
 	}()
 	go func() {
 		defer close(s.updates)
-		if s.err = s.passOn(ctx, lines); s.err == nil {
+		if s.err = s.passOn(ctx, log, parse(ctx, log, blocks)); s.err == nil {
 			s.err = readErr
 		}
 	}()
 	return s
 }
 
+// parse works on several blocks at once, and passes them on in the order they came.
+func parse(ctx context.Context, log *schema.Schema, blocks <-chan block) <-chan *parsed {
+	atOnce := runtime.GOMAXPROCS(0)
+	all, free := make(chan *parsed, atOnce), make(chan *schema.Parser, atOnce)
+	for range atOnce {
+		free <- log.Parser()
+	}
+	go func() {
+		defer close(all)
+		for b := range blocks {
+			p, parser := &parsed{block: b, done: make(chan struct{})}, <-free
+			go func() {
+				defer close(p.done)
+				p.records = parser.Parse(p.lines)
+				free <- parser
+			}()
+			if send(ctx, all, p) != nil {
+				return
+			}
+		}
+	}()
+	return all
+}
+
 // passOn collects lines that arrive close together into one update.
-func (s *Stream) passOn(ctx context.Context, lines <-chan textLine) error {
-	recent := batch{schema: schema.New()}
+func (s *Stream) passOn(ctx context.Context, log *schema.Schema, blocks <-chan *parsed) error {
+	recent := batch{schema: log}
 	for {
 		var err error
 		select {
-		case line, more := <-lines:
+		case b, more := <-blocks:
 			if !more {
 				return recent.send(ctx, s.updates)
 			}
-			if line.old != recent.old {
+			if b.old != recent.old {
 				err = recent.send(ctx, s.updates)
 			}
-			recent.add(line)
-			if err == nil && len(recent.lines) == linesAtOnce {
+			<-b.done
+			recent.add(b)
+			if isFirst := !recent.sent; err == nil && isFirst && len(recent.lines) >= linesAtFirst {
 				err = recent.send(ctx, s.updates)
 			}
 		case <-recent.due:
@@ -72,26 +105,27 @@ func (s *Stream) passOn(ctx context.Context, lines <-chan textLine) error {
 type batch struct {
 	schema *schema.Schema // of everything so far
 	lines  []Line
-	texts  []string
 	old    bool
 	due    <-chan time.Time // nil if there is nothing to send
+	sent   bool             // there was an update before
 
 	cantRead []string
 }
 
-func (b *batch) add(line textLine) {
-	if line.isReport {
-		b.cantRead = line.cantRead
-		b.expect(line.old)
+func (b *batch) add(p *parsed) {
+	if p.isReport {
+		b.cantRead = p.cantRead
+		b.expect(p.old)
 		return
 	}
-	record, ok := b.schema.File(line.file).Add([]byte(line.text))
-	if !ok {
+	if len(p.records) == 0 {
 		return
 	}
-	b.expect(line.old)
-	b.lines = append(b.lines, Line{File: line.file, Record: record})
-	b.texts = append(b.texts, strings.TrimSpace(line.text))
+	b.schema.File(p.file).Learn(p.records)
+	b.expect(p.old)
+	for _, record := range p.records {
+		b.lines = append(b.lines, Line{File: p.file, Record: record})
+	}
 }
 
 func (b *batch) expect(old bool) {
@@ -106,11 +140,11 @@ func (b *batch) send(ctx context.Context, updates chan<- Update) error {
 		return nil
 	}
 	update := Update{
-		Lines: b.lines, Texts: b.texts, Old: b.old,
+		Lines: b.lines, Old: b.old,
 		Summary: b.schema.Summary(valuesToShow), Layout: b.schema.Layout(),
 		CantRead: b.cantRead,
 	}
-	b.lines, b.texts, b.due = nil, nil, nil
+	b.lines, b.due, b.sent = nil, nil, true
 	return send(ctx, updates, update)
 }
 

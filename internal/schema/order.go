@@ -12,7 +12,7 @@ import (
 // do not fit the type and then missing ones come last in both directions.
 func (f Field) Order(descending bool) func(a, b Record) int {
 	inOrder := f.Type.Order(descending)
-	return func(a, b Record) int { return inOrder(a.Fields[f.Name], b.Fields[f.Name]) }
+	return func(a, b Record) int { return inOrder(a.Value(f.Name), b.Value(f.Name)) }
 }
 
 // Order is like Field.Order, for the values themselves.

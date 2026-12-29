@@ -1,7 +1,6 @@
 package source
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -101,12 +100,8 @@ func TestFollowsAFolder(t *testing.T) {
 		// 🎯 Then the lines of both arrive as one log, each with its own time, level,
 		//    message and file name, and the text file is skipped
 		assert.Equal(t, []Line{
-			{File: "api.log", Record: schema.Record{Fields: map[string]any{
-				"ts": json.Number("1798383601"), "level": json.Number("30"), "msg": "page shown", "path": "/cart",
-			}}},
-			{File: "mail.log", Record: schema.Record{Fields: map[string]any{
-				"timestamp": "2026-12-27T15:00:02Z", "severity": "ERROR", "message": "mail failed", "attempt": json.Number("3"),
-			}}},
+			{File: "api.log", Record: record(`{"ts":1798383601,"level":30,"msg":"page shown","path":"/cart"}`)},
+			{File: "mail.log", Record: record(`{"timestamp":"2026-12-27T15:00:02Z","severity":"ERROR","message":"mail failed","attempt":3}`)},
 		}, lines)
 		assert.Equal(t, []schema.Explained{
 			{Time: time.Date(2026, 12, 27, 15, 0, 1, 0, time.UTC), Level: "30", Severity: schema.Info, Message: "page shown"},
@@ -259,7 +254,7 @@ func TestShowsEachLineOnce(t *testing.T) {
 			given:   func(t *testing.T, folder string) { write(t, folder, "error.log", failed) },
 			happens: func(t *testing.T, folder string) { write(t, folder, "all.log", paid+failed+paid+says("sent")) },
 			arrives: []Line{
-				{File: "all.log", Record: schema.Record{Fields: map[string]any{"time": "2026-12-27T14:00:00Z", "msg": "paid"}}},
+				{File: "all.log", Record: record(paid)},
 				{File: "all.log", Record: messages("sent")[0]},
 			},
 		},
@@ -412,7 +407,7 @@ func TestAcceptsLogs(t *testing.T) {
 			// 🎯 Then they are accepted like any other log
 			name:    "no time, level or message",
 			content: `{"city":"Leiden"}` + "\n",
-			records: []schema.Record{{Fields: map[string]any{"city": "Leiden"}}},
+			records: []schema.Record{record(`{"city":"Leiden"}`)},
 		},
 		{
 			// 🎬 Given a log file that is still empty, because the app has not logged yet

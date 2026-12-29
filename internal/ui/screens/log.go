@@ -21,8 +21,7 @@ type Log struct {
 	Details *components.Details // nil if nothing is open
 	Keys    components.Keys
 
-	Dropdown      *components.Dropdown // below what is being typed
-	DropdownLines int                  // how far it has grown open
+	Dropdown *components.Dropdown // below what is being typed
 
 	// At most one of these is in front of everything.
 	Picker *components.Picker
@@ -136,11 +135,11 @@ func (s Log) body(l Layout) string {
 
 func (s Log) inFront(l Layout) []components.Layer {
 	var layers []components.Layer
-	if x, y, ok := s.Cursor(); ok && s.Dropdown != nil && s.DropdownLines > 0 {
+	if x, y, ok := s.Cursor(); ok && s.Dropdown != nil {
 		const border = 3
 		x -= components.Width(s.Filters.Draft.Text) + border
 		x = max(screenMargin, min(x, s.Width-screenMargin-components.DropdownWidth))
-		layers = append(layers, components.Layer{View: s.Dropdown.View(s.DropdownLines), X: x, Y: y + 1})
+		layers = append(layers, components.Layer{View: s.Dropdown.View(), X: x, Y: y + 1})
 	}
 	middle := ""
 	switch {
@@ -248,7 +247,6 @@ func logPreviews() []components.Preview {
 			s.Filters.Pills = components.SamplePills()[:1]
 			s.Filters.Draft = &components.Draft{At: 1, Name: "service =", Text: "ch", Ghost: "eckout"}
 			s.Dropdown = &components.Dropdown{Typed: "ch", Note: "378 matches", Options: []components.Option{{Label: "checkout", Lines: 503}, {Label: "search", Lines: 683}}}
-			s.DropdownLines = s.Dropdown.Height()
 		}),
 		screen("event", "An open event next to the table", sampleLog(large, details), func(s *Log) { s.Table.Focused = false }),
 		screen("small-event", "An open event takes all the room in a small window", sampleLog(small, details), func(*Log) {}),

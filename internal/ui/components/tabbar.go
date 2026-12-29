@@ -20,8 +20,7 @@ type TabBar struct {
 type Tab struct {
 	Name   string
 	Unread int
-	Alert  bool    // something that is unread is bad
-	Glow   float64 // from 1, something just arrived, to 0
+	Alert  bool // something that is unread is bad
 }
 
 func (t TabBar) View() string {
@@ -95,7 +94,7 @@ func (t TabBar) label(i, limit int) string {
 		if tab.Unread > 99 {
 			count = "99+"
 		}
-		label += colored(" "+tokens.Dot+" ", tokens.Mix(dot, tokens.Bright, tab.Glow)) + colored(count, dot)
+		label += colored(" "+tokens.Dot+" "+count, dot)
 	}
 	return label + " "
 }

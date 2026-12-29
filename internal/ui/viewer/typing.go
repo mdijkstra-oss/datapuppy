@@ -188,8 +188,13 @@ func (m *Model) typeLetter(letter string) {
 
 func (m *Model) typed() query.Typed { return query.SoFar(m.typing.text, m.tabs.Summary()) }
 
-// suggest highlights the suggestion for which enter does the least surprising thing.
 func (m *Model) suggest() {
+	m.findSuggestions()
+	m.fillDropdown()
+}
+
+// findSuggestions highlights the one for which enter does the least surprising thing.
+func (m *Model) findSuggestions() {
 	t, typed := &m.typing, m.typed()
 	t.suggestions = query.Suggest(t.text, m.tabs.Summary(), m.now)
 	isOpen := typed.Field.Type == schema.Number || typed.Field.Type == schema.Time
@@ -211,7 +216,6 @@ func (m *Model) suggest() {
 	if typed.Rest != "" && exact >= 0 {
 		t.option = exact
 	}
-	m.fillDropdown()
 }
 
 // suggestAgain is for when lines came in, and keeps what is highlighted.
@@ -221,7 +225,7 @@ func (m *Model) suggestAgain() {
 	if t.option >= 0 && t.option < len(t.suggestions) {
 		before = t.suggestions[t.option].Text
 	}
-	m.suggest()
+	m.findSuggestions()
 	t.option = slices.IndexFunc(t.suggestions, func(s query.Suggestion) bool { return s.Text == before })
 	m.fillDropdown()
 }
@@ -283,24 +287,35 @@ func optionFor(s query.Suggestion, typed query.Typed) components.Option {
 	return option
 }
 
-// note says what enter would find.
+// note says how many lines enter would find, or what is still missing.
 func (m *Model) note(typed query.Typed) string {
+	filter, missing, ok := m.toAccept(typed)
+	if !ok {
+		m.counting.want(nil, m.now)
+		return missing
+	}
+	m.counting.want(append(slices.Clone(m.tabs.Open().Query.Filters), filter), m.now)
+	return m.counting.note()
+}
+
+// toAccept is the filter that enter would add, or else what is missing for that.
+func (m *Model) toAccept(typed query.Typed) (filter query.Filter, missing string, ok bool) {
 	text := m.wanted()
 	isHalf := strings.HasSuffix(text, " ") && m.typing.option >= 0
 	switch {
 	case text == "" || isHalf:
-		return ""
+		return filter, "", false
 	case typed.Op != "" && typed.Rest == "" && m.typing.option < 0:
 		if typed.Field.Type == schema.Number {
-			return "type a number"
+			return filter, "type a number", false
 		}
-		return "or type your own"
+		return filter, "or type your own", false
 	}
 	filter, err := query.Read(text, m.tabs.Summary(), m.now)
 	if err != nil {
-		return err.Error()
+		return filter, err.Error(), false
 	}
-	return components.Plural(m.tabs.CountWith(filter), "match", "matches")
+	return filter, "", true
 }
 
 func (m *Model) draft() *components.Draft {

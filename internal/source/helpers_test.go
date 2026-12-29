@@ -83,9 +83,14 @@ func requireEnded(t *testing.T, stream *Stream) {
 func messages(texts ...string) []schema.Record {
 	var records []schema.Record
 	for _, text := range texts {
-		records = append(records, schema.Record{Fields: map[string]any{"msg": text}})
+		records = append(records, record(says(text)))
 	}
 	return records
+}
+
+func record(line string) schema.Record {
+	record, _ := schema.New().Add([]byte(line))
+	return record
 }
 
 // says gives a line of JSON for each message.

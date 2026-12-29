@@ -42,8 +42,8 @@ func (q Question) check() error {
 	return nil
 }
 
-// Answer gives lines of JSON. texts are the lines of the log as they were written.
-func Answer(log query.Log, texts []string, q Question) ([]string, error) {
+// Answer gives lines of JSON.
+func Answer(log query.Log, q Question) ([]string, error) {
 	if err := q.check(); err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func Answer(log query.Log, texts []string, q Question) ([]string, error) {
 	if q.Fields {
 		answer = describe(log.Summary)
 	} else {
-		answer, err = find(log, texts, q)
+		answer, err = find(log, q)
 	}
 	if q.Limit > 0 && len(answer) > q.Limit {
 		answer = answer[:q.Limit]
@@ -60,7 +60,7 @@ func Answer(log query.Log, texts []string, q Question) ([]string, error) {
 	return answer, err
 }
 
-func find(log query.Log, texts []string, q Question) ([]string, error) {
+func find(log query.Log, q Question) ([]string, error) {
 	filters, err := readAll(log, q.Queries)
 	if err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func find(log query.Log, texts []string, q Question) ([]string, error) {
 	var answer []string
 	for _, place := range places {
 		if len(selected) == 0 {
-			answer = append(answer, texts[place])
+			answer = append(answer, log.Lines[place].Record.Text())
 			continue
 		}
 		var line object

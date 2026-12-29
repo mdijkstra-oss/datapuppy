@@ -29,6 +29,7 @@ flowchart LR
 
 - The query is text, and it does not matter where it comes from. In the app it is typed in the filter bar, and on the command line it is an option.
 - The type of a field decides how a typed filter is read and compared. A type can change while a log grows, so the fields are passed on again with every update.
+- A record is the text of its line and where in it each value starts. A value is read from the text when it is needed, and lines with the same fields share their names.
 - `tabs` keeps all records in memory, with the filters, sorting and columns of each tab. When something changes, it does the last steps again for the open tab.
 
 ## Reading logs

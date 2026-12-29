@@ -90,9 +90,11 @@ func (t *Tabs) setFilters(filters []query.Filter) {
 	t.Refresh()
 }
 
-// CountWith is how many lines there would be with one more filter.
-func (t *Tabs) CountWith(f query.Filter) int {
-	return query.Count(t.log, append(slices.Clone(t.Open().Query.Filters), f))
+// Counter counts the lines there are now that match. It can run in the background,
+// also while new lines are added.
+func (t *Tabs) Counter(filters []query.Filter) func() int {
+	log := t.log
+	return func() int { return query.Count(log, filters) }
 }
 
 // CountWithout is, for each filter, how many lines there would be without it.

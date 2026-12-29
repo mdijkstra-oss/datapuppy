@@ -15,7 +15,7 @@ func (m *Model) fieldsOf(line query.Line) []string {
 	names := summary.NamesIn(line.File)
 	var plain, nested []string
 	for _, f := range summary.Fields {
-		if line.Record.Fields[f.Name] == nil || f.Name == names.Message || f.Name == names.Time {
+		if line.Record.Value(f.Name) == nil || f.Name == names.Message || f.Name == names.Time {
 			continue
 		}
 		if strings.Contains(f.Name, ".") {
@@ -42,7 +42,7 @@ func (m *Model) detailPanel() components.Details {
 	}
 	tab, level := m.tabs.Open(), m.tabs.Summary().NamesIn(line.File).Level
 	for _, name := range m.fieldsOf(line) {
-		field := components.Detail{Name: name, Value: query.Show(line.Record.Fields[name]), Tone: components.Plain}
+		field := components.Detail{Name: name, Value: query.Show(line.Record.Value(name)), Tone: components.Plain}
 		field.On = name == level || slices.Contains(tab.Columns, name)
 		if name == level {
 			field.Tone = d.Tone

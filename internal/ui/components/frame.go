@@ -27,7 +27,6 @@ type Header struct {
 	Log   string
 	State State
 	Note  string
-	Beat  float64 // from 1, something just arrived, to 0
 }
 
 func (h Header) View() string {
@@ -41,7 +40,7 @@ func (h Header) View() string {
 	var right string
 	switch h.State {
 	case Live:
-		right = colored(tokens.Dot, tokens.Mix(tokens.Success, tokens.Bright, h.Beat)) + colored(" live", tokens.Muted)
+		right = colored(tokens.Dot, tokens.Success) + colored(" live", tokens.Muted)
 	case Loading:
 		right = colored(tokens.EmptyDot+" reading", tokens.AccentSoft)
 	case Paused:

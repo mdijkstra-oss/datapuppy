@@ -19,14 +19,20 @@ func (m *Model) layout() screens.Layout {
 	return screens.LayoutOf(m.width, m.height, m.filterBar(), hasDetails)
 }
 
-func (m *Model) dropdownHeight() int {
-	if m.focus != onFilters || m.typing.closed || m.typing.pill >= 0 {
-		return 0
-	}
-	return m.typing.dropdown.Height()
+func (m *Model) hasDropdown() bool {
+	return m.focus == onFilters && !m.typing.closed && m.typing.pill < 0 && !m.typing.dropdown.IsEmpty()
 }
 
+// View is asked for after every message, also when nothing changed.
 func (m *Model) View() tea.View {
+	if m.drawn == nil {
+		v := m.draw()
+		m.drawn = &v
+	}
+	return *m.drawn
+}
+
+func (m *Model) draw() tea.View {
 	v := tea.View{
 		AltScreen: true, MouseMode: tea.MouseModeCellMotion, WindowTitle: m.name,
 	}
@@ -61,8 +67,8 @@ func (m *Model) screen() screens.Log {
 		details := m.detailPanel()
 		s.Details = &details
 	}
-	if m.dropdownHeight() > 0 {
-		s.Dropdown, s.DropdownLines = &m.typing.dropdown, m.motion.openLines()
+	if m.hasDropdown() {
+		s.Dropdown = &m.typing.dropdown
 	}
 	switch m.focus {
 	case onHelp:
@@ -75,7 +81,7 @@ func (m *Model) screen() screens.Log {
 }
 
 func (m *Model) header() components.Header {
-	h := components.Header{App: appName, Log: m.name, Beat: m.motion.beat(m.now)}
+	h := components.Header{App: appName, Log: m.name}
 	switch {
 	case m.failed != nil:
 		h.State, h.Note = components.Failed, m.failed.Error()
@@ -106,7 +112,7 @@ func (m *Model) tabBar() components.TabBar {
 			name = m.newName
 		}
 		bar.Tabs = append(bar.Tabs, components.Tab{
-			Name: name, Unread: tab.Unread, Alert: tab.Bad, Glow: fading(m.motion.lit[tab], m.now, tokens.Light),
+			Name: name, Unread: tab.Unread, Alert: tab.Bad,
 		})
 	}
 	return bar

@@ -139,14 +139,10 @@ func (m *Model) closeTab() {
 		return
 	}
 	delete(m.places, closed)
-	delete(m.motion.lit, closed)
 	m.look()
 }
 
 func (m *Model) pause() {
-	if m.tabs.Paused() {
-		m.motion.arrived(m.tabs.Total(), false, m.now)
-	}
 	m.keepingPlace(m.tabs.Pause)
 	m.look()
 }
@@ -213,17 +209,6 @@ func (m *Model) nameKey(name, text string) {
 func withoutLast(text string) string {
 	letters := []rune(text)
 	return string(letters[:max(0, len(letters)-1)])
-}
-
-func (m *Model) wheel(button tea.MouseButton) {
-	const lines = 3
-	switch button {
-	case tea.MouseWheelUp:
-		m.move(-lines)
-	case tea.MouseWheelDown:
-		m.move(lines)
-	default:
-	}
 }
 
 func (m *Model) click(x, y int) {

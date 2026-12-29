@@ -52,7 +52,6 @@ type Row struct {
 	Tone     Tone
 	Alert    bool
 	Selected bool
-	Glow     float64 // from 1, just arrived, to 0
 }
 
 type Cell struct {
@@ -151,9 +150,6 @@ func (c Column) heading(focused bool) string {
 
 func (t Table) row(r Row) string {
 	var ground color.Color
-	if r.Glow > 0 {
-		ground = tokens.Mix(tokens.Background, tokens.Accent, r.Glow*.45)
-	}
 	bar, barColor := " ", r.Tone.color()
 	if r.Alert {
 		bar = tokens.Alert
@@ -260,8 +256,8 @@ func tablePreviews() []Preview {
 	return []Preview{
 		table("normal", "Lines of each level, the first one selected", func(*Table) {}),
 		table("unfocused", "The focus is somewhere else", func(t *Table) { t.Focused = false }),
-		table("new-rows", "New rows glow, and a badge counts the ones out of sight", func(t *Table) {
-			t.Badge, t.BadgeAt, t.Rows[1].Glow, t.Rows[2].Glow = "↑ 4 new", 2, 1, .5
+		table("new-rows", "A badge counts the new rows out of sight", func(t *Table) {
+			t.Badge, t.BadgeAt = "↑ 4 new", 2
 		}),
 		table("more-columns", "Columns on both sides do not fit", func(t *Table) { t.Before, t.After, t.Columns[2].Width = true, 3, 46 }),
 		table("long", "A long message, one of several lines, and a marked word", func(t *Table) {

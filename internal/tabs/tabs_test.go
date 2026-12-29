@@ -218,7 +218,7 @@ func (l testLog) add(lines ...string) { l.arrive(false, lines...) }
 
 func (l testLog) arrive(old bool, lines ...string) {
 	l.t.Helper()
-	a := Arrival{Old: old, Texts: lines}
+	a := Arrival{Old: old}
 	for _, line := range lines {
 		record, ok := l.schema.File("app.log").Add([]byte(line))
 		require.True(l.t, ok)

@@ -63,7 +63,10 @@ func (f Filter) matcher(summary schema.Summary, now time.Time) matcher {
 	if f.Field == "" {
 		word := strings.ToLower(f.Value)
 		return func(line Line) bool {
-			for _, value := range line.Record.Fields {
+			if cantHave(line.Record.Text(), word) {
+				return false
+			}
+			for _, value := range line.Record.All() {
 				if anyText(value, func(text string) bool { return contains(text, word) }) {
 					return true
 				}

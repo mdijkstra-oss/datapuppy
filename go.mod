@@ -6,7 +6,6 @@ require (
 	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/caio/go-tdigest/v4 v4.1.0
-	github.com/charmbracelet/harmonica v0.2.0
 	github.com/charmbracelet/x/ansi v0.12.2
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1

@@ -173,12 +173,12 @@ func (m *Model) table() components.Table {
 	if tab.Below > 0 {
 		t.Under = "↓ " + components.Thousands(tab.Below) + " new"
 	}
-	cells := m.cellsOf(columns)
-	for i := at.offset; i < min(len(tab.Places), at.offset+m.page()); i++ {
+	cells, end := m.cellsOf(columns), min(len(tab.Places), at.offset+m.page())
+	for i := at.offset; i < end; i++ {
 		says := m.tabs.Explain(tab.Places[i])
 		t.Rows = append(t.Rows, components.Row{
 			Cells: cells(m.tabs.Line(tab.Places[i]), says), Tone: toneOf(says.Severity), Alert: says.Severity >= schema.Warn,
-			Selected: i == tab.Selected, Glow: m.motion.glow(tab.Places[i], m.now),
+			Selected: i == tab.Selected,
 		})
 	}
 	return t
@@ -263,7 +263,7 @@ func (m *Model) cellsOf(columns []int) func(query.Line, schema.Explained) []comp
 			case messageColumn:
 				cells = append(cells, components.Cell{Text: says.Message, Tone: messageTone(says.Severity), Lit: true, Find: find})
 			default:
-				cells = append(cells, valueCell(line.Record.Fields[all[at]], types[all[at]]))
+				cells = append(cells, valueCell(line.Record.Value(all[at]), types[all[at]]))
 			}
 		}
 		return cells

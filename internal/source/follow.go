@@ -42,12 +42,12 @@ func newFollower(path string, isFolder, once bool) *follower {
 	return &follower{path: path, isFolder: isFolder, once: once, open: os.Open, known: newKnown()}
 }
 
-func (f *follower) follow(ctx context.Context, lines chan<- textLine) error {
+func (f *follower) follow(ctx context.Context, blocks chan<- block) error {
 	for {
-		if err := f.look(ctx, lines); err != nil {
+		if err := f.look(ctx, blocks); err != nil {
 			return err
 		}
-		if err := f.report(ctx, lines); err != nil {
+		if err := f.report(ctx, blocks); err != nil {
 			return err
 		}
 		f.started = true
@@ -61,7 +61,7 @@ func (f *follower) follow(ctx context.Context, lines chan<- textLine) error {
 }
 
 // look reads the files that are new or changed since the last time.
-func (f *follower) look(ctx context.Context, lines chan<- textLine) error {
+func (f *follower) look(ctx context.Context, blocks chan<- block) error {
 	paths, err := f.paths()
 	if err != nil {
 		return err
@@ -73,7 +73,7 @@ func (f *follower) look(ctx context.Context, lines chan<- textLine) error {
 		if file == nil {
 			file = &lastLook{}
 		}
-		err := f.readIfChanged(ctx, path, file, lines)
+		err := f.readIfChanged(ctx, path, file, blocks)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			continue // it is gone already, or a link to nothing
@@ -96,7 +96,7 @@ func (f *follower) mustStop(ctx context.Context, err error) bool {
 }
 
 // report passes on which files can't be read, if that changed.
-func (f *follower) report(ctx context.Context, lines chan<- textLine) error {
+func (f *follower) report(ctx context.Context, blocks chan<- block) error {
 	var cantRead []string
 	for _, path := range slices.Sorted(maps.Keys(f.files)) {
 		if err := f.files[path].failed; err != nil {
@@ -107,7 +107,7 @@ func (f *follower) report(ctx context.Context, lines chan<- textLine) error {
 		return nil
 	}
 	f.cantRead = cantRead
-	return send(ctx, lines, textLine{old: !f.started, isReport: true, cantRead: cantRead})
+	return send(ctx, blocks, block{old: !f.started, isReport: true, cantRead: cantRead})
 }
 
 // reason leaves out the path, which is long and already known.
@@ -119,7 +119,7 @@ func reason(err error) string {
 	return err.Error()
 }
 
-func (f *follower) readIfChanged(ctx context.Context, path string, file *lastLook, lines chan<- textLine) error {
+func (f *follower) readIfChanged(ctx context.Context, path string, file *lastLook, blocks chan<- block) error {
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -128,7 +128,7 @@ func (f *follower) readIfChanged(ctx context.Context, path string, file *lastLoo
 	if !info.Mode().IsRegular() || isSame {
 		return nil
 	}
-	return f.read(ctx, path, file, lines)
+	return f.read(ctx, path, file, blocks)
 }
 
 func (f *follower) paths() ([]string, error) {
@@ -146,7 +146,7 @@ func (f *follower) paths() ([]string, error) {
 	return paths, err
 }
 
-func (f *follower) read(ctx context.Context, path string, file *lastLook, lines chan<- textLine) error {
+func (f *follower) read(ctx context.Context, path string, file *lastLook, blocks chan<- block) error {
 	opened, err := f.open(path)
 	if err != nil {
 		return err
@@ -159,7 +159,7 @@ func (f *follower) read(ctx context.Context, path string, file *lastLook, lines 
 	}
 	file.size, file.modified = info.Size(), info.ModTime()
 
-	content := blocks{file: opened, size: info.Size()}
+	content := parts{file: opened, size: info.Size()}
 	first, err := f.known.firstUnknown(content)
 	if err != nil {
 		return err
@@ -167,29 +167,29 @@ func (f *follower) read(ctx context.Context, path string, file *lastLook, lines 
 	file.seen = judge{isLog: file.seen.isLog || first > 0}
 	name := filepath.Base(path)
 	for at := first; at < content.count(); at++ {
-		block, err := content.read(at)
+		text, err := content.read(at)
 		if err != nil {
 			return err
 		}
-		if err := f.passOnBlock(ctx, block, name, &file.seen, lines); err != nil {
+		if err := f.passOnBlock(ctx, text, name, &file.seen, blocks); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (f *follower) passOnBlock(ctx context.Context, block []byte, name string, seen *judge, lines chan<- textLine) error {
-	for line := range bytes.Lines(block) {
-		// The last line can be whole without a line end, which may never come.
-		if !bytes.HasSuffix(line, []byte("\n")) && !isWhole(line) {
-			continue
-		}
-		if err := passOn(ctx, lines, f.known, seen, textLine{file: name, text: string(line), old: !f.started}); err != nil {
-			return err
-		}
+func (f *follower) passOnBlock(ctx context.Context, text []byte, name string, seen *judge, blocks chan<- block) error {
+	whole := text
+	// The last line can be whole without a line end, which may never come.
+	if last := bytes.LastIndexByte(text, '\n') + 1; !isWhole(text[last:]) {
+		whole = text[:last]
 	}
-	f.known.addBlock(block)
-	return nil
+	lines, err := linesIn(whole, f.known, seen)
+	if err != nil {
+		return err
+	}
+	f.known.addBlock(text)
+	return send(ctx, blocks, block{file: name, lines: lines, old: !f.started})
 }
 
 func isWhole(line []byte) bool {

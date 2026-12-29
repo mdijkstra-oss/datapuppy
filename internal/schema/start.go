@@ -63,9 +63,8 @@ func (s *Schema) start() []string {
 // StandOut gives the fields that say the most about just these records.
 func StandOut(records []Record) []string {
 	s := New()
-	for _, r := range records {
-		s.learnRecord(r)
-	}
+	s.Learn(records)
+	slices.SortFunc(s.fields, func(a, b *field) int { return strings.Compare(a.name, b.name) })
 	var names []string
 	for _, c := range s.scoredColumns() {
 		if c.score > standsOut {
@@ -73,15 +72,6 @@ func StandOut(records []Record) []string {
 		}
 	}
 	return names
-}
-
-func (s *Schema) learnRecord(r Record) {
-	var names []string
-	for name := range r.Fields {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	s.learn(names, r.Fields)
 }
 
 func (s *Schema) scoredColumns() []scored {

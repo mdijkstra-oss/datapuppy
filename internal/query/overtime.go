@@ -1,6 +1,7 @@
 package query
 
 import (
+	"slices"
 	"sort"
 	"time"
 
@@ -23,18 +24,31 @@ func OverTime(log Log, filters []Filter, parts int) []Part {
 	}
 	to = from.Add(to.Sub(from)) // a Duration holds 292 years at most
 	divided := divide(from, to, parts)
-	matches := matchAll(log, filters)
-	for _, line := range log.Lines {
+	for _, counted := range inParts(len(log.Lines), func(first, end int) []Part {
+		return countIn(slices.Clone(divided), log, filters, log.Lines[first:end])
+	}) {
+		for i, part := range counted {
+			divided[i].Lines += part.Lines
+			divided[i].Errors += part.Errors
+		}
+	}
+	return divided
+}
+
+// countIn adds the lines that match to the part they are in.
+func countIn(divided []Part, log Log, filters []Filter, lines []Line) []Part {
+	matches, from, to := matchAll(log, filters), divided[0].From, divided[len(divided)-1].To
+	for _, line := range lines {
 		if !matches(line) {
 			continue
 		}
-		says := log.Summary.Explain(line.File, line.Record)
-		if says.Time.Before(from) || !says.Time.Before(to) {
+		at := log.Summary.TimeOf(line.File, line.Record)
+		if at.Before(from) || !at.Before(to) {
 			continue
 		}
-		part := &divided[sort.Search(parts, func(i int) bool { return says.Time.Before(divided[i].To) })]
+		part := &divided[sort.Search(len(divided), func(i int) bool { return at.Before(divided[i].To) })]
 		part.Lines++
-		if says.Severity >= schema.Error {
+		if log.Summary.SeverityOf(line.File, line.Record) >= schema.Error {
 			part.Errors++
 		}
 	}
@@ -73,17 +87,34 @@ func (l Log) period(filters []Filter) (from, to time.Time) {
 }
 
 func (l Log) wholePeriod() (from, to time.Time) {
-	for _, line := range l.Lines {
-		at := l.Summary.Explain(line.File, line.Record).Time
-		if at.IsZero() {
-			continue
+	type period struct{ from, to time.Time }
+	var whole period
+	for _, p := range inParts(len(l.Lines), func(first, end int) (p period) {
+		for _, line := range l.Lines[first:end] {
+			if at := l.Summary.TimeOf(line.File, line.Record); !at.IsZero() {
+				p.from, p.to = earliest(p.from, at), latest(p.to, at.Add(1))
+			}
 		}
-		if from.IsZero() || at.Before(from) {
-			from = at
-		}
-		if !at.Before(to) {
-			to = at.Add(1)
+		return p
+	}) {
+		if !p.from.IsZero() {
+			whole = period{earliest(whole.from, p.from), latest(whole.to, p.to)}
 		}
 	}
-	return from, to
+	return whole.from, whole.to
+}
+
+// earliest leaves out a zero time.
+func earliest(a, b time.Time) time.Time {
+	if a.IsZero() || b.Before(a) {
+		return b
+	}
+	return a
+}
+
+func latest(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
 }

@@ -108,13 +108,10 @@ const (
 
 // Motion.
 const (
-	Flash   = 500 * time.Millisecond  // a new pill
-	Glow    = 900 * time.Millisecond  // a new row
-	Light   = 1200 * time.Millisecond // the dot of a tab
+	Flash   = 500 * time.Millisecond // a new pill
 	Message = 2200 * time.Millisecond
 
-	GrowSpeed   = 16.0
-	GrowDamping = .85
+	TypingPause = 150 * time.Millisecond // before counting what matches
 )
 
 // Mix goes from one colour to another, for part 0 to 1.

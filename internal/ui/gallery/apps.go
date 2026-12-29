@@ -24,7 +24,7 @@ var (
 	live string
 )
 
-// settle is how long it takes until nothing moves.
+// settle is longer than anything is on the screen for a moment.
 const settle = 3 * time.Second
 
 type size struct{ width, height int }
@@ -110,12 +110,12 @@ func (p *player) view() string { return p.model.View().Content }
 
 func (p *player) send(msg tea.Msg) { p.model, _ = p.model.Update(msg) }
 
-// wait lets everything stop moving.
+// wait lets a flash and a message pass, and finishes what then runs in the background.
 func (p *player) wait() {
-	const frames = 90
 	p.now = p.now.Add(settle)
-	for range frames {
-		p.send(viewer.FrameMsg{})
+	var background tea.Cmd
+	if p.model, background = p.model.Update(viewer.FrameMsg{}); background != nil {
+		p.send(background())
 	}
 }
 
@@ -124,7 +124,6 @@ func (p *player) arrive(old bool, lines ...string) {
 	for _, line := range lines {
 		if record, ok := p.schema.File("api-server.jsonl").Add([]byte(line)); ok {
 			a.Lines = append(a.Lines, query.Line{File: "api-server.jsonl", Record: record})
-			a.Texts = append(a.Texts, line)
 		}
 	}
 	const top = 10

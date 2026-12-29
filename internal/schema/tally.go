@@ -2,7 +2,6 @@ package schema
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 )
 
@@ -11,47 +10,62 @@ const maxDistinct = 1000
 // tally counts values. To limit memory it forgets the rarest half when there
 // are too many different ones.
 type tally struct {
-	counts map[string]*count
-	added  int
+	places map[string]int // in counts
+	counts []count        // in the order in which values were first seen
 }
 
 type count struct {
+	text  string
 	lines int
-	place int // in the order in which values were first seen
 }
 
-func newTally() *tally { return &tally{counts: map[string]*count{}} }
+func newTally() *tally { return &tally{places: map[string]int{}} }
 
 func (t *tally) add(text string) {
-	if c := t.counts[text]; c != nil {
-		c.lines++
+	if place, ok := t.places[text]; ok {
+		t.counts[place].lines++
 		return
 	}
-	if t.isFullFor(text) {
-		for _, rare := range t.ranked()[maxDistinct/2:] {
-			delete(t.counts, rare)
-		}
+	if len(t.counts) == maxDistinct {
+		t.forget()
 	}
-	t.added++
-	t.counts[text] = &count{lines: 1, place: t.added}
+	t.places[text] = len(t.counts)
+	t.counts = append(t.counts, count{text, 1})
+}
+
+func (t *tally) forget() {
+	kept := t.ranked()[:maxDistinct/2]
+	slices.Sort(kept) // back to the order in which they were seen
+	clear(t.places)
+	for i, place := range kept {
+		t.counts[i] = t.counts[place]
+		t.places[t.counts[i].text] = i
+	}
+	clear(t.counts[len(kept):])
+	t.counts = t.counts[:len(kept)]
 }
 
 func (t *tally) isFullFor(text string) bool {
-	return len(t.counts) == maxDistinct && t.counts[text] == nil
+	_, known := t.places[text]
+	return len(t.counts) == maxDistinct && !known
 }
 
-// ranked gives the most common values first, and the earliest of equals.
-func (t *tally) ranked() []string {
-	return slices.SortedFunc(maps.Keys(t.counts), func(a, b string) int {
-		x, y := t.counts[a], t.counts[b]
-		return cmp.Or(cmp.Compare(y.lines, x.lines), cmp.Compare(x.place, y.place))
+// ranked gives the places of the most common values first, and the earliest of equals.
+func (t *tally) ranked() []int {
+	places := make([]int, len(t.counts))
+	for i := range places {
+		places[i] = i
+	}
+	slices.SortFunc(places, func(a, b int) int {
+		return cmp.Or(cmp.Compare(t.counts[b].lines, t.counts[a].lines), cmp.Compare(a, b))
 	})
+	return places
 }
 
 func (t *tally) top(n int) []Value {
 	var values []Value
-	for _, text := range t.ranked()[:min(n, len(t.counts))] {
-		values = append(values, Value{Text: text, Lines: t.counts[text].lines})
+	for _, place := range t.ranked()[:min(n, len(t.counts))] {
+		values = append(values, Value{Text: t.counts[place].text, Lines: t.counts[place].lines})
 	}
 	return values
 }

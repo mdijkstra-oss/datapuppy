@@ -52,8 +52,8 @@ func (f *field) spread() *Spread {
 
 func numbersIn(texts *tally) []numberOnLines {
 	var numbers []numberOnLines
-	for text, count := range texts.counts {
-		number, err := strconv.ParseFloat(text, 64)
+	for _, count := range texts.counts {
+		number, err := strconv.ParseFloat(count.text, 64)
 		isReal := err == nil && !math.IsNaN(number) && !math.IsInf(number, 0)
 		if isReal {
 			numbers = append(numbers, numberOnLines{number, count.lines})

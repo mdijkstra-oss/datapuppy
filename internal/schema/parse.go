@@ -22,6 +22,14 @@ var severities = map[string]Severity{
 // ParseSeverity reads the value of a level field.
 func ParseSeverity(value any) Severity {
 	text, _ := textOf(value)
+	return severityOf(text)
+}
+
+func severityOf(text string) Severity {
+	const longest = 11
+	if len(text) > longest {
+		return Unknown
+	}
 	return severities[strings.ToLower(text)]
 }
 
@@ -36,16 +44,21 @@ var timeLayouts = map[byte][]string{
 func ParseTime(value any) (time.Time, bool) {
 	switch value := value.(type) {
 	case string:
-		if len(value) < len("2006-01-02 15:04:05") || value[4] != '-' {
-			return time.Time{}, false
-		}
-		for _, layout := range timeLayouts[value[10]] {
-			if at, err := time.Parse(layout, value); err == nil {
-				return at.UTC(), true
-			}
-		}
+		return parseTimeText(value)
 	case json.Number:
 		return parseEpoch(value)
+	}
+	return time.Time{}, false
+}
+
+func parseTimeText(text string) (time.Time, bool) {
+	if len(text) < len("2006-01-02 15:04:05") || text[4] != '-' {
+		return time.Time{}, false
+	}
+	for _, layout := range timeLayouts[text[10]] {
+		if at, err := time.Parse(layout, text); err == nil {
+			return at.UTC(), true
+		}
 	}
 	return time.Time{}, false
 }

@@ -2,6 +2,7 @@ package schema
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -103,9 +104,13 @@ func TestKeepsLearningWhileLinesArrive(t *testing.T) {
 // explanation is the content of an expected.json file.
 type explanation struct {
 	Summary    Summary   `json:"summary"`
-	First      Record    `json:"first"`      // the first line, with its values as they were logged
+	First      fields    `json:"first"`      // the first line, with its values as they were logged
 	FirstTime  time.Time `json:"firstTime"`  // when the first line was logged
 	Severities []string  `json:"severities"` // of every line
+}
+
+type fields struct {
+	Fields map[string]any `json:"fields"`
 }
 
 func explain(t *testing.T, summary Summary, records []Record) explanation {
@@ -114,11 +119,11 @@ func explain(t *testing.T, summary Summary, records []Record) explanation {
 	for i := range summary.Fields {
 		summary.Fields[i].Spread = nil // TestKnowsHowNumbersAreSpread checks it
 	}
-	e := explanation{Summary: summary, First: records[0]}
-	e.FirstTime, _ = ParseTime(records[0].Fields[summary.Time])
+	e := explanation{Summary: summary, First: fields{maps.Collect(records[0].All())}}
+	e.FirstTime, _ = ParseTime(records[0].Value(summary.Time))
 	if summary.Level != "" {
 		for _, r := range records {
-			e.Severities = append(e.Severities, severityNames[ParseSeverity(r.Fields[summary.Level])])
+			e.Severities = append(e.Severities, severityNames[ParseSeverity(r.Value(summary.Level))])
 		}
 	}
 	return e

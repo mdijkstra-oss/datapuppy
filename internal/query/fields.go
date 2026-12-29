@@ -3,7 +3,6 @@ package query
 import (
 	"cmp"
 	"slices"
-	"strings"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
@@ -129,9 +128,9 @@ func fieldNamed(summary schema.Summary, name string) schema.Field {
 // ValueOf gives a function that finds the value of a field in a line.
 func ValueOf(summary schema.Summary, name string) func(Line) any {
 	if r, ok := roleNamed(summary, name); ok {
-		return func(line Line) any { return line.Record.Fields[r.in(summary.NamesIn(line.File))] }
+		return func(line Line) any { return line.Record.Value(r.in(summary.NamesIn(line.File))) }
 	}
-	return func(line Line) any { return line.Record.Fields[name] }
+	return func(line Line) any { return line.Record.Value(name) }
 }
 
 // Columns are the fields to show next to the time, level and message, best first.
@@ -151,8 +150,4 @@ func AlwaysShown(summary schema.Summary, name string) bool {
 	return slices.ContainsFunc(roles, func(r role) bool {
 		return slices.Contains(r.namesIn(summary), name)
 	}) || isPresentRole(summary, name)
-}
-
-func contains(text, lowerPart string) bool {
-	return strings.Contains(strings.ToLower(text), lowerPart)
 }

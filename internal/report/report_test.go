@@ -87,14 +87,14 @@ func TestCountsTheSameLevelOnce(t *testing.T) {
 	log.Summary = s.Summary(10)
 
 	// ⚡ When someone counts lines per level
-	got, err := Answer(log, make([]string, len(log.Lines)), Question{CountBy: []string{"level"}})
+	got, err := Answer(log, Question{CountBy: []string{"level"}})
 
 	// 🎯 Then they are counted together
 	require.NoError(t, err)
 	assert.Equal(t, []string{`{"level":"error","lines":6}`}, got)
 
 	// 🎯 And also when the fields are described
-	fields, err := Answer(log, nil, Question{Fields: true})
+	fields, err := Answer(log, Question{Fields: true})
 	require.NoError(t, err)
 	assert.Contains(t, fields, `{"name":"level","type":"level","lines":6,"values":[{"text":"error","lines":6}]}`)
 }
@@ -124,8 +124,7 @@ func TestSaysWhatIsWrongWithAQuestion(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			log, texts := sample()
-			_, err := Answer(log, texts, tt.ask)
+			_, err := Answer(sample(), tt.ask)
 			assert.EqualError(t, err, tt.message)
 		})
 	}
@@ -135,7 +134,7 @@ func TestSaysWhatIsWrongWithAQuestion(t *testing.T) {
 	})
 }
 
-func sample() (query.Log, []string) {
+func sample() query.Log {
 	s := schema.New()
 	log := query.Log{Now: time.Date(2026, 12, 27, 17, 0, 0, 0, time.UTC)}
 	for _, line := range lines {
@@ -143,13 +142,12 @@ func sample() (query.Log, []string) {
 		log.Lines = append(log.Lines, query.Line{Record: record})
 	}
 	log.Summary = s.Summary(10)
-	return log, lines
+	return log
 }
 
 func answer(t *testing.T, ask Question) []string {
 	t.Helper()
-	log, texts := sample()
-	got, err := Answer(log, texts, ask)
+	got, err := Answer(sample(), ask)
 	require.NoError(t, err)
 	return got
 }

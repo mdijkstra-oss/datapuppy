@@ -4,12 +4,12 @@ package source
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/schema"
 )
@@ -24,7 +24,6 @@ type Stream struct {
 
 type Update struct {
 	Lines   []Line         // what came in since the last update
-	Texts   []string       // those lines as they were written
 	Summary schema.Summary // of everything so far, and explains the lines
 	Layout  schema.Layout
 	Old     bool // the lines were already there when the log was opened
@@ -81,7 +80,7 @@ func checkStart(r io.Reader) error {
 	reader := bufio.NewReader(r)
 	var seen judge
 	for !seen.isLog {
-		text, err := reader.ReadString('\n')
+		text, err := reader.ReadBytes('\n')
 		if errors.Is(err, io.EOF) {
 			return seen.atEnd()
 		}
@@ -97,15 +96,17 @@ func checkStart(r io.Reader) error {
 
 // Read reads until r or ctx ends, and also leaves out lines that came in before.
 func Read(ctx context.Context, r io.Reader) *Stream {
-	return start(ctx, func(ctx context.Context, lines chan<- textLine) error {
+	return start(ctx, func(ctx context.Context, blocks chan<- block) error {
 		var seen judge
-		known, reader := newKnown(), bufio.NewReader(r)
+		known, reader := newKnown(), bufio.NewReaderSize(r, blockSize)
 		for {
-			text, readErr := reader.ReadString('\n')
-			if text != "" {
-				if err := passOn(ctx, lines, known, &seen, textLine{text: text}); err != nil {
-					return err
-				}
+			text, readErr := readWaiting(reader)
+			lines, err := linesIn(text, known, &seen)
+			if err != nil {
+				return err
+			}
+			if err := send(ctx, blocks, block{lines: lines}); err != nil {
+				return err
 			}
 			if errors.Is(readErr, io.EOF) {
 				return seen.atEnd()
@@ -117,16 +118,39 @@ func Read(ctx context.Context, r io.Reader) *Stream {
 	})
 }
 
-// passOn sends a line, unless it is known already.
-func passOn(ctx context.Context, lines chan<- textLine, known *known, seen *judge, line textLine) error {
-	if err := seen.look(line.text); err != nil {
-		return err
+// readWaiting waits for a line, and then also gives the whole lines that are there
+// already, so that a line never waits for the next one.
+func readWaiting(reader *bufio.Reader) ([]byte, error) {
+	text, err := reader.ReadBytes('\n')
+	if err != nil {
+		return text, err
 	}
-	line.text = strings.TrimRight(line.text, "\r\n")
-	if !known.addLine([]byte(line.text)) {
-		return nil
+	waiting, _ := reader.Peek(reader.Buffered())
+	whole := bytes.LastIndexByte(waiting, '\n') + 1
+	text = append(text, waiting[:whole]...)
+	_, err = reader.Discard(whole)
+	return text, err
+}
+
+// linesIn gives the lines in text that are not known yet.
+func linesIn(text []byte, known *known, seen *judge) ([]string, error) {
+	var fresh []byte
+	var ends []int
+	for line := range bytes.Lines(text) {
+		if err := seen.look(line); err != nil {
+			return nil, err
+		}
+		if line = bytes.TrimRight(line, "\r\n"); known.addLine(line) {
+			fresh = append(fresh, line...)
+			ends = append(ends, len(fresh))
+		}
 	}
-	return send(ctx, lines, line)
+	// One text for all of them, without the lines that are left out.
+	lines, all, from := make([]string, len(ends)), string(fresh), 0
+	for i, end := range ends {
+		lines[i], from = all[from:end], end
+	}
+	return lines, nil
 }
 
 const linesToJudge = 100
@@ -137,12 +161,12 @@ type judge struct {
 	isLog bool
 }
 
-func (j *judge) look(text string) error {
+func (j *judge) look(text []byte) error {
 	if j.isLog {
 		return nil
 	}
 	j.lines++
-	_, j.isLog = schema.New().Add([]byte(text))
+	_, j.isLog = schema.New().Add(text)
 	if j.lines >= linesToJudge {
 		return j.atEnd()
 	}

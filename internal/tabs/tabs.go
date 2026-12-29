@@ -13,7 +13,6 @@ import (
 // Arrival is what came in at once.
 type Arrival struct {
 	Lines   []query.Line
-	Texts   []string // the lines as they were written
 	Summary schema.Summary
 	Layout  schema.Layout
 	Old     bool // the lines were already there when the log was opened
@@ -24,7 +23,6 @@ type Arrival struct {
 // Tabs has at least one tab, and one of them is open.
 type Tabs struct {
 	log     query.Log
-	texts   []string
 	layout  schema.Layout
 	start   []string
 	settled bool // the start columns no longer change
@@ -84,7 +82,7 @@ func (t *Tabs) Text() string {
 	if !ok {
 		return ""
 	}
-	return t.texts[place]
+	return t.log.Lines[place].Record.Text()
 }
 
 // Add takes in new lines, or lets them wait while paused. The open tab shows them
@@ -95,7 +93,6 @@ func (t *Tabs) Add(a Arrival) {
 		return
 	}
 	t.log.Lines = append(t.log.Lines, a.Lines...)
-	t.texts = append(t.texts, a.Texts...)
 	t.log.Summary, t.layout = a.Summary, a.Layout
 	t.settle(a)
 	if a.Old {

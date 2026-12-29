@@ -57,12 +57,11 @@ func addOptions(cmd *cobra.Command, ask *report.Question) {
 // of a field.
 func printAnswer(cmd *cobra.Command, stream *source.Stream, ask report.Question) error {
 	log := query.Log{Now: time.Now()}
-	var texts, cantRead []string
+	var cantRead []string
 	for update := range stream.Updates() {
 		arrival := arrivalOf(update)
 		log.Lines = append(log.Lines, arrival.Lines...)
 		log.Summary = arrival.Summary
-		texts = append(texts, arrival.Texts...)
 		cantRead = arrival.CantRead
 	}
 	if err := stream.Err(); err != nil {
@@ -71,7 +70,7 @@ func printAnswer(cmd *cobra.Command, stream *source.Stream, ask report.Question)
 	for _, file := range cantRead {
 		cmd.PrintErrln("can't read " + file)
 	}
-	answer, err := report.Answer(log, texts, ask)
+	answer, err := report.Answer(log, ask)
 	if err != nil {
 		return err
 	}

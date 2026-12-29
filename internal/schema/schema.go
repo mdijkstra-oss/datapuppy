@@ -12,20 +12,28 @@ type Schema struct {
 	byName map[string]*field
 	files  map[string]*Schema
 	whole  *Schema // the log that this file is part of, or nil
-	shared sharedTexts
+
+	forms  *forms // shared with the whole log
+	byForm map[*form][]*field
+	parser *Parser  // for Add
+	busy   []*field // the ones that have values to learn from
 }
 
 func New() *Schema {
-	return &Schema{byName: map[string]*field{}, files: map[string]*Schema{}, shared: sharedTexts{}}
+	return with(newForms())
+}
+
+func with(forms *forms) *Schema {
+	return &Schema{byName: map[string]*field{}, files: map[string]*Schema{}, byForm: map[*form][]*field{}, forms: forms}
 }
 
 // File gives the schema of one file of this log. Lines added to it count for the
-// whole log too.
+// whole log too, which has the values. The file only knows its names and types.
 func (s *Schema) File(name string) *Schema {
 	file := s.files[name]
 	if file == nil {
-		file = New()
-		file.whole, file.shared = s, s.shared
+		file = with(s.forms)
+		file.whole = s
 		s.files[name] = file
 	}
 	return file
@@ -34,29 +42,19 @@ func (s *Schema) File(name string) *Schema {
 // Add learns from one line. It returns false for a line that is not a JSON
 // object, which is ignored.
 func (s *Schema) Add(line []byte) (Record, bool) {
-	names, values, ok := flatten(line, s.shared)
-	if !ok {
+	if s.parser == nil {
+		s.parser = s.Parser()
+	}
+	records := s.parser.Parse([]string{string(line)})
+	if len(records) == 0 {
 		return Record{}, false
 	}
-	s.learn(names, values)
-	if s.whole != nil {
-		s.whole.learn(names, values)
-	}
-	return Record{Fields: values}, true
+	s.Learn(records)
+	return records[0], true
 }
 
-func (s *Schema) learn(names []string, values map[string]any) {
-	s.lines++
-	for _, name := range names {
-		f := s.byName[name]
-		if f == nil {
-			f = newField(name)
-			s.byName[name] = f
-			s.fields = append(s.fields, f)
-		}
-		f.learn(values[name])
-	}
-}
+// Parser gives a new parser for lines of this log.
+func (s *Schema) Parser() *Parser { return &Parser{forms: s.forms} }
 
 // Summary describes the lines so far, with up to top values per field.
 func (s *Schema) Summary(top int) Summary {
@@ -77,12 +75,6 @@ func (s *Schema) Summary(top int) Summary {
 		summary.Fields = append(summary.Fields, f.describe(top))
 	}
 	return summary
-}
-
-// Record is one line. Fields has the values as they were logged, by full name
-// such as "http.status". Numbers are json.Number, lists are []any.
-type Record struct {
-	Fields map[string]any `json:"fields"`
 }
 
 type Summary struct {

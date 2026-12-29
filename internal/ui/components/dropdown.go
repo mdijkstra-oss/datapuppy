@@ -30,16 +30,11 @@ type Option struct {
 	Tone  Tone // Quiet for a normal one
 }
 
-// Height is how many lines it has when it is fully open.
-func (d Dropdown) Height() int { return len(d.lines()) }
+// IsEmpty is true if there is nothing to suggest or to say.
+func (d Dropdown) IsEmpty() bool { return len(d.Options) == 0 && d.Spread == nil && d.Note == "" }
 
-// View shows the first lines, so that it can grow open.
-func (d Dropdown) View(height int) string {
-	lines := d.lines()
-	if height = min(height, len(lines)); height <= 0 {
-		return ""
-	}
-	return panel{width: DropdownWidth, focused: true, ground: tokens.Panel}.view(lines[:height])
+func (d Dropdown) View() string {
+	return panel{width: DropdownWidth, focused: true, ground: tokens.Panel}.view(d.lines())
 }
 
 func (d Dropdown) lines() []string {
@@ -103,7 +98,7 @@ func (o Option) view(width int, selected bool, typed string, most int) string {
 
 func dropdownPreviews() []Preview {
 	dropdown := func(name, shows string, d Dropdown) Preview {
-		return Preview{"dropdown/" + name, shows, func() string { return d.View(d.Height()) }}
+		return Preview{"dropdown/" + name, shows, d.View}
 	}
 	return []Preview{
 		dropdown("fields", "Picking a field, with what was typed marked", Dropdown{Typed: "a", Options: []Option{
