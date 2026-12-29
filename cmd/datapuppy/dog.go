@@ -6,20 +6,27 @@ import (
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
-
-	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
 )
 
-// addDog puts the dog above the help, but only in a terminal, so that scripts and
+// dog is a bit shorter than the lines of the help.
+const dog = `
+▄                                                            ▄██▀█▄
+█▄                                                          ▄▒▒█████▀
+ ████████████████████████████████████████████████████████████▒▒██
+ ██▀██▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀██▀██▀
+`
+
+const dogWidth = 69
+
+// addDog puts the dog below the help, but only in a terminal, so that scripts and
 // agents don't have to read it.
 func addDog(cmd *cobra.Command) {
 	printHelp := cmd.HelpFunc()
 	cmd.SetHelpFunc(func(cmd *cobra.Command, args []string) {
-		out := cmd.OutOrStdout()
-		if dog := (components.Dog{Width: widthOf(out)}).View(); dog != "" {
-			_ = components.Print(out, dog+"\n")
-		}
 		printHelp(cmd, args)
+		if out := cmd.OutOrStdout(); widthOf(out) >= dogWidth {
+			_, _ = io.WriteString(out, dog)
+		}
 	})
 }
 

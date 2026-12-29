@@ -15,7 +15,7 @@ func Previews() []Preview {
 	return slices.Concat(
 		pillPreviews(), filterBarPreviews(), dropdownPreviews(),
 		tablePreviews(), detailsPreviews(),
-		headerPreviews(), tabBarPreviews(), chartPreviews(), pickerPreviews(), keysPreviews(), noticePreviews(), dogPreviews(),
+		headerPreviews(), tabBarPreviews(), chartPreviews(), pickerPreviews(), keysPreviews(), noticePreviews(),
 	)
 }
 

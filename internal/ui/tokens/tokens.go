@@ -80,10 +80,6 @@ func UseLight(light bool) {
 	Info = deeper("#1E66F5", .3, "#89B4FA")
 }
 
-// Dog is a colour of the terminal itself, so that it suits a light and a dark one
-// where the app has not found out which it is.
-var Dog color.Color = lipgloss.Yellow
-
 // Symbols.
 const (
 	Prompt      = "❯"
