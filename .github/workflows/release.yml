@@ -43,3 +43,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      # GoReleaser only logs it when it can't open the pull request at winget.
+      - name: Check that winget got a pull request
+        if: ${{ !contains(github.ref_name, '-') }} # prereleases don't go to winget
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          branch="datapuppy-${GITHUB_REF_NAME#v}"
+          url=$(gh api "repos/microsoft/winget-pkgs/pulls?state=all&head=mdijkstra-oss:$branch" --jq '.[0].html_url // empty')
+          if [ -z "$url" ]; then
+            echo "::error::No winget pull request for $GITHUB_REF_NAME. See the GoReleaser step for the reason."
+            exit 1
+          fi
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
