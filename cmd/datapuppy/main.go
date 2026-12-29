@@ -59,6 +59,7 @@ func newCommand(inputIsTerminal bool) *cobra.Command {
 		},
 	}
 	addOptions(cmd, &ask)
+	addDog(cmd)
 	return cmd
 }
 

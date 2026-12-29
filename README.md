@@ -134,4 +134,6 @@ make bench             # measure speed and memory with a log of 50,000 lines
 
 [MIT](LICENSE)
 
-Not affiliated with Datadog. Wroof. 🐶
+Not affiliated with Datadog.
+
+<img src="docs/wroof.svg" width="420" alt="A very long dachshund that says: Wroof!">
