@@ -12,10 +12,11 @@ type Schema struct {
 	byName map[string]*field
 	files  map[string]*Schema
 	whole  *Schema // the log that this file is part of, or nil
+	shared sharedTexts
 }
 
 func New() *Schema {
-	return &Schema{byName: map[string]*field{}, files: map[string]*Schema{}}
+	return &Schema{byName: map[string]*field{}, files: map[string]*Schema{}, shared: sharedTexts{}}
 }
 
 // File gives the schema of one file of this log. Lines added to it count for the
@@ -24,7 +25,7 @@ func (s *Schema) File(name string) *Schema {
 	file := s.files[name]
 	if file == nil {
 		file = New()
-		file.whole = s
+		file.whole, file.shared = s, s.shared
 		s.files[name] = file
 	}
 	return file
@@ -33,7 +34,7 @@ func (s *Schema) File(name string) *Schema {
 // Add learns from one line. It returns false for a line that is not a JSON
 // object, which is ignored.
 func (s *Schema) Add(line []byte) (Record, bool) {
-	names, values, ok := flatten(line)
+	names, values, ok := flatten(line, s.shared)
 	if !ok {
 		return Record{}, false
 	}

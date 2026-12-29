@@ -7,7 +7,7 @@ import (
 
 // flatten gives the values of a JSON object by full name, and the names in the
 // order they were written. A null counts as not being there.
-func flatten(line []byte) (names []string, values map[string]any, ok bool) {
+func flatten(line []byte, shared sharedTexts) (names []string, values map[string]any, ok bool) {
 	if !json.Valid(line) {
 		return nil, nil, false
 	}
@@ -17,13 +17,14 @@ func flatten(line []byte) (names []string, values map[string]any, ok bool) {
 		return nil, nil, false
 	}
 
-	f := flattener{decoder: decoder, values: map[string]any{}}
+	f := flattener{decoder: decoder, shared: shared, values: map[string]any{}}
 	f.readObject("")
 	return f.names, f.values, true
 }
 
 type flattener struct {
 	decoder *json.Decoder
+	shared  sharedTexts
 	names   []string
 	values  map[string]any
 }
@@ -32,7 +33,7 @@ type flattener struct {
 func (f *flattener) readObject(prefix string) {
 	for f.decoder.More() {
 		key, _ := f.decoder.Token()
-		name := prefix + key.(string)
+		name := f.shared.same(prefix + key.(string)).(string)
 		value, _ := f.decoder.Token()
 		switch value {
 		case nil:
@@ -43,6 +44,7 @@ func (f *flattener) readObject(prefix string) {
 		case json.Delim('['):
 			value = readList(f.decoder)
 		}
+		value = f.shared.same(value)
 		if _, seen := f.values[name]; !seen {
 			f.names = append(f.names, name)
 		}
