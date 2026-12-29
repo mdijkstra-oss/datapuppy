@@ -134,6 +134,22 @@ func TestFollowsAFolder(t *testing.T) {
 	})
 }
 
+func TestLetsOthersDeleteALog(t *testing.T) {
+	// 🎬 Given an open folder with a log that has been read
+	folder := t.TempDir()
+	path := write(t, folder, "app.log", says("one"))
+	stream, err := Follow(t.Context(), folder)
+	require.NoError(t, err)
+	receive(t, stream, 1)
+
+	// ⚡ When another program deletes the log, and starts a new one
+	require.NoError(t, os.Remove(path))
+	write(t, folder, "app.log", says("two"))
+
+	// 🎯 Then we are not in its way, and the new line arrives
+	assert.Equal(t, received{messages("two"), 2}, receive(t, stream, 1))
+}
+
 func TestSaysWhichFileCantBeRead(t *testing.T) {
 	// 🎬 Given an open folder with a log that we may not read, and one that we may
 	folder := t.TempDir()
