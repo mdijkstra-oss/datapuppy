@@ -30,15 +30,13 @@ A - in front excludes what the filter finds. Filters on different fields all hav
 to match, and of several values for one field, one is enough. "time", "level" and
 "message" work for every log, whatever it calls them.`
 
-const examples = `  datapuppy app.log                                      open the app
-  datapuppy logs/ --fields                               see which fields there are
-  datapuppy app.log -q 'level>=error' --limit 20         the last 20 errors
-  datapuppy app.log -q 'level>=error' -q 'service=api'   errors of one service
-  datapuppy app.log -q timeout --select time,message     only these fields
-  datapuppy app.log -q 'level>=error' --count-by service errors per service
-  datapuppy app.log --every 5m --count-by level          lines per 5 minutes and level
-  datapuppy app.log --sort duration_ms --limit 10        the 10 slowest
-  my-app | datapuppy -q 'status>=500'                    read from a pipe`
+const examples = `  Open the TUI:
+    datapuppy app.log
+    my-app | datapuppy
+
+  Use as a filter (prints JSON):
+    datapuppy app.log -q 'level>=error' --limit 20   the last 20 errors
+    datapuppy app.log -q timeout --count-by service  timeouts per service`
 
 func addOptions(cmd *cobra.Command, ask *report.Question) {
 	flags := cmd.Flags()
