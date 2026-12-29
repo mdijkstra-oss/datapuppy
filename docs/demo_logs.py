@@ -1,9 +1,16 @@
-"""Writes the logs of demo.gif to a folder. With `live` after the folder it keeps adding lines."""
-import json, random, sys, time
+"""Writes the logs of demo.gif to a folder. With `live` after the folder it keeps adding lines.
+The same --lines and --time always give the same logs."""
+import argparse, json, random, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-logs = Path(sys.argv[1])
+options = argparse.ArgumentParser(description=__doc__)
+options.add_argument("folder", type=Path)
+options.add_argument("live", nargs="?", choices=["live"])
+options.add_argument("--lines", type=int, default=3500)
+options.add_argument("--time", type=datetime.fromisoformat, default=datetime.now(timezone.utc), help="when the logs end, such as 2026-01-01T12:00:00+00:00")
+ask = options.parse_args()
+logs = ask.folder
 r = random.Random(7)
 REGIONS = ["eu-west", "eu-west", "us-east", "ap-south"]
 PATHS = {"checkout": ["/cart", "/pay"], "search": ["/search", "/suggest"], "auth": ["/login", "/token"], "gateway": ["/", "/health"]}
@@ -40,7 +47,7 @@ def write(lines):
     for name in ("api.jsonl", "worker.jsonl"):
         with open(logs / name, "a") as f: f.writelines(text + "\n" for n, text in lines if n == name)
 
-if sys.argv[2:] == ["live"]:
+if ask.live:
     try:
         while True:
             write([line(datetime.now(timezone.utc), r.random() < .1)])
@@ -49,6 +56,6 @@ if sys.argv[2:] == ["live"]:
 else:
     logs.mkdir(parents=True, exist_ok=True)
     for name in ("api.jsonl", "worker.jsonl"): (logs / name).write_text("")
-    now = datetime.now(timezone.utc); start = now - timedelta(hours=3)
-    times = sorted([start + timedelta(seconds=r.uniform(0, 10800)) for _ in range(3000)] + [start + timedelta(seconds=r.uniform(6600, 7200)) for _ in range(500)])
+    start = ask.time - timedelta(hours=3); burst = ask.lines // 7
+    times = sorted([start + timedelta(seconds=r.uniform(0, 10800)) for _ in range(ask.lines - burst)] + [start + timedelta(seconds=r.uniform(6600, 7200)) for _ in range(burst)])
     write([line(at, 6600 < (at - start).total_seconds() < 7200) for at in times])

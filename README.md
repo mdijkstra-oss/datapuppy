@@ -124,9 +124,10 @@ Filters work as in the app. `time`, `level` and `message` can be used for every 
 ```sh
 make check             # build, lint and test
 go run ./cmd/gallery   # show every part of the UI in each of its states
+make bench             # measure speed and memory with a log of 50,000 lines
 ```
 
-`make check` requires [golangci-lint](https://golangci-lint.run) 2. Run the gallery with `-help` for its options.
+`make check` requires [golangci-lint](https://golangci-lint.run) 2, and `make bench` requires Python 3. Run the gallery with `-help` for its options, and use `make bench LOG=path` for another log.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes the packages and which may import which.
 
@@ -134,4 +135,4 @@ go run ./cmd/gallery   # show every part of the UI in each of its states
 
 [MIT](LICENSE)
 
-Not affiliated with Datadog.
+Not affiliated with Datadog. Wroof. 🐶
