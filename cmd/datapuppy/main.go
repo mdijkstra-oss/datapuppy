@@ -36,6 +36,7 @@ func newCommand(inputIsTerminal bool) *cobra.Command {
 		Short:        "Follow or query JSON logs from a file, a folder or a pipe",
 		Long:         help,
 		Example:      examples,
+		Version:      version(),
 		Args:         cobra.MaximumNArgs(1),
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {

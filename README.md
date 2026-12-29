@@ -16,7 +16,22 @@
 
 ## Install
 
-Requires [Go](https://go.dev/dl/) 1.26 or later.
+On macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask mdijkstra-oss/tap/datapuppy
+```
+
+On Linux, download the `.deb` or `.rpm` from the [latest release](https://github.com/mdijkstra-oss/datapuppy/releases/latest) and install it:
+
+```sh
+sudo apt install ./datapuppy_*.deb   # Debian, Ubuntu
+sudo dnf install ./datapuppy_*.rpm   # Fedora
+```
+
+On Windows, download the `.zip` from the same page and put `datapuppy.exe` in a folder on your `PATH`.
+
+With [Go](https://go.dev/dl/) 1.26 or later, on any system:
 
 ```sh
 go install github.com/mdijkstra-oss/datapuppy/cmd/datapuppy@latest

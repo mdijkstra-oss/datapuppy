@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: datapuppy
+
+builds:
+  - main: ./cmd/datapuppy
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: [-s -w]
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+nfpms:
+  - formats: [deb, rpm]
+    maintainer: mdijkstra-oss <mdijkstra-oss@users.noreply.github.com>
+    description: Terminal app for reading JSON logs
+    homepage: https://github.com/mdijkstra-oss/datapuppy
+    license: MIT
+    section: utils
+
+homebrew_casks:
+  - homepage: https://github.com/mdijkstra-oss/datapuppy
+    description: Terminal app for reading JSON logs
+    skip_upload: auto # leaves prereleases such as v1.0.0-rc1 out of Homebrew
+    repository:
+      owner: mdijkstra-oss
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    hooks:
+      post:
+        # The binary is not notarized, so macOS refuses to run it while it is quarantined.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/datapuppy"]
+          end
+
+release:
+  prerelease: auto
+  header: |
+    **Terminal app for reading JSON logs.**
+
+    - macOS: `brew install --cask mdijkstra-oss/tap/datapuppy`
+    - Linux: download the `.deb` or `.rpm` below
+    - Windows: download the `.zip` below
