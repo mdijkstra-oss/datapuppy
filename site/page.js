@@ -141,10 +141,8 @@ addEventListener('keydown', e => {
   app.press?.(e.key)
 })
 
-// The wheel scrolls the page, until someone clicks in the terminal.
-let inTerminal = false
-addEventListener('pointerdown', e => { inTerminal = $('#terminal').contains(e.target) })
-$('#terminal').addEventListener('wheel', e => { if (!inTerminal) e.stopPropagation() }, { capture: true, passive: true })
+// The wheel always scrolls the page, also over the terminal. The keys move through the log.
+$('#terminal').addEventListener('wheel', e => e.stopPropagation(), { capture: true, passive: true })
 
 let opened = false
 function open() {
