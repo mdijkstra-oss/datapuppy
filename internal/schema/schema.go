@@ -1,5 +1,5 @@
-// Package schema learns from log lines which fields they have, what each field
-// means and how it can be filtered and sorted.
+// Package schema reads log lines into records, and learns from them which fields a
+// log has, what each field means and how it can be filtered and sorted.
 package schema
 
 import "slices"

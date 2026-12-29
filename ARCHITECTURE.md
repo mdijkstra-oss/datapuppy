@@ -55,7 +55,7 @@ A package may also import what is further down the same line, except that `scree
 
 | Package | Responsibility |
 |---|---|
-| `schema` | Fields, their types, and the order of their values |
+| `schema` | Reads lines into records, and learns their fields, types and roles |
 | `query` | Reads typed filters, suggests how to go on, and finds and sorts lines |
 | `source` | Follows a file, a folder or a pipe |
 | `tabs` | The tabs, each with its filters, sorting, columns and selected line |
