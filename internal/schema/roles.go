@@ -25,7 +25,7 @@ func (f *field) namedExactly(names ...string) bool {
 }
 
 func (f *field) namedLikeLevel() bool {
-	return f.lastWordIn("level", "lvl", "levelname", "loglevel", "severity", "sev") || f.namedExactly("levelname")
+	return f.lastWordIn("level", "lvl", "levelname", "loglevel", "severity", "sev") || f.namedExactly("levelname", "messagetype")
 }
 
 func (f *field) namedLikeTime() bool {

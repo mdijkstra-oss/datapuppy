@@ -35,7 +35,11 @@ func (h Header) View() string {
 	for i, c := range tokens.BrandGradient(len(name))[:len(name)] {
 		left.WriteString(paint(string(name[i]), look{text: c, bold: true}))
 	}
-	left.WriteString(colored("  "+h.Log, tokens.Text))
+	log, isCut := strings.CutSuffix(h.Log, tokens.Ellipsis)
+	left.WriteString(colored("  "+log, tokens.Text))
+	if isCut {
+		left.WriteString(colored(tokens.Ellipsis, tokens.Faint))
+	}
 
 	var right string
 	switch h.State {
@@ -101,6 +105,7 @@ func headerPreviews() []Preview {
 	}
 	return []Preview{
 		header("live", "Following the log", Live, ""),
+		{"header/pipe", "Dots after the name of a command that is not shown in full", Header{Width: wide, App: "◆ datapuppy", Log: "log stream …"}.View},
 		header("reading", "Still reading what was already there", Loading, "48,000 lines"),
 		header("paused", "New lines wait", Paused, "5 waiting"),
 		header("ended", "A pipe that has ended", Ended, ""),

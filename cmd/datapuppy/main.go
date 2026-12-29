@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -48,7 +49,7 @@ func newCommand(inputIsTerminal bool) *cobra.Command {
 			if !withScreen {
 				return printAnswer(cmd, stream, ask)
 			}
-			return viewer.Run(cmd.Context(), nameOf(args), func() (tabs.Arrival, bool, error) {
+			return viewer.Run(cmd.Context(), nameOf(cmd.Context(), args), func() (tabs.Arrival, bool, error) {
 				update, more := <-stream.Updates()
 				if !more {
 					return tabs.Arrival{}, false, stream.Err()
@@ -74,9 +75,9 @@ func open(cmd *cobra.Command, args []string, inputIsTerminal, follow bool) (*sou
 	return source.Read(cmd.Context(), cmd.InOrStdin()), nil
 }
 
-func nameOf(args []string) string {
+func nameOf(ctx context.Context, args []string) string {
 	if len(args) == 0 {
-		return "piped in"
+		return nameOfPipe(ctx)
 	}
 	return filepath.Base(args[0])
 }

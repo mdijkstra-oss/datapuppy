@@ -108,11 +108,10 @@ Filters work as in the app. `time`, `level` and `message` can be used for every 
 |---|---|
 | `/` | Add a filter |
 | `enter` | Open an event, or filter on the selected field |
-| `space` | Show or hide the column of the selected field |
 | `-` | Exclude the selected value |
 | `s` | Sort by the selected column or field |
 | `h` | Select a time range on the chart |
-| `c` | Choose columns |
+| `c` | Choose columns, or show or hide the column of the selected field |
 | `n` `r` `x` | Open, rename or close a tab |
 | `p` | Pause or resume |
 | `y` | Copy the event as JSON |

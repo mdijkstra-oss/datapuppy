@@ -60,16 +60,20 @@ var detailKeys = map[string]func(*Model){
 	"enter": (*Model).onlyThis,
 	"-":     (*Model).notThis,
 	"s":     (*Model).sortByField,
-	"space": func(m *Model) {
-		if name, ok := m.pickedField(); ok && !m.isLevel(name) {
-			m.toggleColumn(name)
-		} else if ok {
-			m.say(name + " is always shown")
-		}
-	},
+	"c":     (*Model).toggleField,
+	"space": (*Model).toggleField,
 	"left":  func(m *Model) { m.focus = onTable },
 	"right": func(*Model) {},
 	"esc":   func(m *Model) { m.focus, m.details = onTable, false },
+}
+
+// toggleField shows or hides the column of the field.
+func (m *Model) toggleField() {
+	if name, ok := m.pickedField(); ok && !m.isLevel(name) {
+		m.toggleColumn(name)
+	} else if ok {
+		m.say(name + " is always shown")
+	}
 }
 
 func (m *Model) isLevel(name string) bool {
@@ -185,5 +189,5 @@ func (m *Model) detailHints() []components.Key {
 	if same, ok := query.SameAs(line, name, m.tabs.Summary()); ok && slices.Contains(m.tabs.Open().Query.Filters, same) {
 		only = "remove filter"
 	}
-	return append([]components.Key{{Key: "↑↓", Does: "field"}, {Key: "enter", Does: only}, {Key: "-", Does: "exclude"}, {Key: "space", Does: m.columnHint()}}, last...)
+	return append([]components.Key{{Key: "↑↓", Does: "field"}, {Key: "enter", Does: only}, {Key: "-", Does: "exclude"}, {Key: "c", Does: m.columnHint()}}, last...)
 }

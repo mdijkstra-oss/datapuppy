@@ -10,22 +10,32 @@ import (
 
 // Every key means the same in each part of the app, except while typing.
 
-func TestSpaceShowsAndHidesAColumn(t *testing.T) {
-	for name, keys := range map[string][]string{"in the list of columns": {"c", "type:zone"}, "in an event": {"enter", "end"}} {
-		t.Run(name, func(t *testing.T) {
+func TestShowsAndHidesAColumn(t *testing.T) {
+	cases := []struct {
+		name string
+		at   []string
+		key  string
+	}{
+		{"in the list of columns", []string{"c", "type:zone"}, "space"},
+		{"in an event", []string{"enter", "end"}, "c"},
+		{"in an event, with the key of the list", []string{"enter", "end"}, "space"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
 			// 🎬 Given someone who selected a field
 			u := use(t, manyFields...)
-			u.press(keys...)
-			before := u.m.tabs.Open().Columns
+			u.press(tt.at...)
+			before, focus := u.m.tabs.Open().Columns, u.m.focus
 
-			// ⚡ When they press space, and then again
-			u.press("space")
+			// ⚡ When they press the key, and then again
+			u.press(tt.key)
 			after := u.m.tabs.Open().Columns
-			u.press("space")
+			u.press(tt.key)
 
-			// 🎯 Then its column comes or goes, and then it is as it was
+			// 🎯 Then its column comes or goes, and then it is as it was, in the same place
 			assert.NotEqual(t, before, after)
 			assert.ElementsMatch(t, before, u.m.tabs.Open().Columns)
+			assert.Equal(t, focus, u.m.focus)
 			assert.False(t, u.m.tabs.Paused())
 		})
 	}
@@ -45,22 +55,28 @@ func TestEnterFiltersOnAField(t *testing.T) {
 	})
 }
 
-func TestCOpensTheListOfColumns(t *testing.T) {
-	// 🎬 Given someone who selected a field of an event
-	u := use(t, manyFields...)
-	u.press("enter", "end")
+func TestCOpensTheListOfColumnsFromTheTable(t *testing.T) {
+	for name, keys := range map[string][]string{"without an event": nil, "next to an event": {"enter", "left"}} {
+		t.Run(name, func(t *testing.T) {
+			// 🎬 Given someone who is in the table
+			u := use(t, manyFields...)
+			u.press(keys...)
 
-	// ⚡ When they press the same key as in the table
-	u.press("c")
+			// ⚡ When they press c
+			u.press("c")
 
-	// 🎯 Then the same list opens, at that field
-	require.Equal(t, onColumns, u.m.focus)
-	assert.Equal(t, "zone", u.m.picker.names()[u.m.picker.selected])
+			// 🎯 Then they can choose from all columns
+			assert.Equal(t, onColumns, u.m.focus)
+		})
+	}
 }
 
 func TestEscGoesBackToWhereSomeoneWas(t *testing.T) {
 	for _, from := range []focus{onTable, onDetails} {
 		for name, key := range map[string]string{"filter": "/", "columns": "c", "chart": "h", "name": "r", "keys": "?"} {
+			if from == onDetails && name == "columns" {
+				continue // there it is about one field
+			}
 			t.Run(name, func(t *testing.T) {
 				u := use(t, `{"time":"2026-12-27T14:00:00Z","a":1}`, `{"time":"2026-12-27T15:00:00Z","a":2}`)
 				if from == onDetails {

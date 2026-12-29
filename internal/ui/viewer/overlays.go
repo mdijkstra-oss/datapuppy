@@ -3,6 +3,7 @@ package viewer
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/query"
 	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
@@ -16,17 +17,12 @@ type picker struct {
 }
 
 func (m *Model) openPicker() {
-	field, _ := m.pickedField()
-	inEvent := m.focus == onDetails
 	m.goTo(onColumns)
 	m.picker = picker{order: slices.Clone(m.tabs.Open().Columns)}
 	for _, f := range m.tabs.Summary().Fields {
 		if !query.AlwaysShown(m.tabs.Summary(), f.Name) && !slices.Contains(m.picker.order, f.Name) {
 			m.picker.order = append(m.picker.order, f.Name)
 		}
-	}
-	if inEvent {
-		m.picker.selected = max(0, slices.Index(m.picker.order, field))
 	}
 }
 
@@ -120,6 +116,32 @@ func (m *Model) columnPicker() *components.Picker {
 type brush struct {
 	from, to int
 	anchored bool
+	held     held
+}
+
+// held is an arrow that is held down. Most terminals don't say that it is, but then the
+// same key comes in very quickly.
+type held struct {
+	key         string
+	since, last time.Time
+}
+
+// steps is how far this press goes: one step at first, and more the longer it is held.
+func (h *held) steps(key string, now time.Time) int {
+	const (
+		quickly = 150 * time.Millisecond // faster than someone can press it again and again
+		slow    = 500 * time.Millisecond // one step at a time, to be precise
+		faster  = 250 * time.Millisecond // until it goes one step further
+		most    = 6
+	)
+	if key != h.key || now.Sub(h.last) > quickly {
+		h.key, h.since = key, now
+	}
+	h.last = now
+	if now.Sub(h.since) < slow {
+		return 1
+	}
+	return min(most, 2+int((now.Sub(h.since)-slow)/faster))
 }
 
 func (m *Model) startBrush() {
@@ -133,8 +155,9 @@ func (m *Model) startBrush() {
 
 func (m *Model) chartKey(name string) {
 	const far = 10
+	near := m.brush.held.steps(name, m.now)
 	steps := map[string]int{
-		"left": -1, "right": 1, "shift+left": -1, "shift+right": 1,
+		"left": -near, "right": near, "shift+left": -near, "shift+right": near,
 		"ctrl+left": -far, "alt+left": -far, "pgup": -far, "ctrl+right": far, "alt+right": far, "pgdown": far,
 		"home": -len(m.parts), "end": len(m.parts),
 	}

@@ -55,6 +55,13 @@ func TestExplainsLogs(t *testing.T) {
 		// 🎯 Then the nested message is found
 		"rust",
 
+		// 🎬 Given the system log of a Mac, which calls its levels "messageType" and has names
+		//    of its own for some of them, a few lines without a level, and a last line that
+		//    only counts the others
+		// ⚡ When someone asks what is in it
+		// 🎯 Then "Default" is a normal level and "Fault" is worse than an error
+		"macos",
+
 		// 🎬 Given a duration that is "N/A" on a rare line, and a customer that is a number
 		//    on half of the lines and text on the others
 		// ⚡ When someone asks how they can be filtered

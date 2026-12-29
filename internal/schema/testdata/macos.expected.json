@@ -1,0 +1,35 @@
+{
+  "summary": {
+    "lines": 7,
+    "time": "timestamp",
+    "level": "messageType",
+    "message": "eventMessage",
+    "columns": ["eventMessage", "eventType", "subsystem", "category", "processImagePath", "count", "finished"],
+    "fields": [
+      {"name": "messageType", "type": "level", "filters": ["equals", "compare"], "lines": 5, "top": [{"text": "Default", "lines": 1}, {"text": "Info", "lines": 1}]},
+      {"name": "eventType", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "logEvent", "lines": 5}, {"text": "activityCreateEvent", "lines": 1}]},
+      {"name": "subsystem", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "com.example.shop", "lines": 3}, {"text": "com.example.mail", "lines": 2}]},
+      {"name": "category", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "sync", "lines": 2}, {"text": "smtp", "lines": 2}]},
+      {"name": "threadID", "type": "number", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "112", "lines": 2}, {"text": "84", "lines": 1}]},
+      {"name": "timestamp", "type": "time", "filters": ["compare"], "lines": 6},
+      {"name": "eventMessage", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "sync started", "lines": 1}, {"text": "3 orders waiting", "lines": 1}]},
+      {"name": "processImagePath", "type": "text", "filters": ["equals", "contains"], "lines": 6, "top": [{"text": "/Applications/Shop.app/Contents/MacOS/Shop", "lines": 3}, {"text": "/usr/libexec/maild", "lines": 3}]},
+      {"name": "processID", "type": "number", "filters": ["equals", "compare"], "lines": 6, "top": [{"text": "42", "lines": 3}, {"text": "18", "lines": 3}]},
+      {"name": "count", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "6", "lines": 1}]},
+      {"name": "finished", "type": "number", "filters": ["equals", "compare"], "lines": 1, "top": [{"text": "1", "lines": 1}]}
+    ]
+  },
+  "first": {"fields": {
+    "messageType": "Default",
+    "eventType": "logEvent",
+    "subsystem": "com.example.shop",
+    "category": "sync",
+    "threadID": 84,
+    "timestamp": "2026-12-27 16:00:01.250000+0100",
+    "eventMessage": "sync started",
+    "processImagePath": "/Applications/Shop.app/Contents/MacOS/Shop",
+    "processID": 42
+  }},
+  "firstTime": "2026-12-27T15:00:01.25Z",
+  "severities": ["info", "info", "debug", "unknown", "error", "fatal", "unknown"]
+}

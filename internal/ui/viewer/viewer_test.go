@@ -223,6 +223,47 @@ func TestTheSelectedPeriodStaysTheSame(t *testing.T) {
 	assert.Equal(t, period, u.m.tabs.Open().Query.Filters[0].Value)
 }
 
+func TestHoldingAnArrowMovesFasterOverTheChart(t *testing.T) {
+	const presses = 45
+	cases := []struct {
+		name  string
+		every time.Duration // between two presses
+		check func(t *testing.T, moved int)
+	}{
+		// 🎯 Then it gets faster, but it can still be stopped in time
+		{"when it is held", 33 * time.Millisecond, func(t *testing.T, moved int) {
+			assert.Greater(t, moved, 2*presses)
+			assert.Less(t, moved, 4*presses)
+		}},
+		// 🎯 Then it gets faster too
+		{"when a slow keyboard holds it for longer", 90 * time.Millisecond, func(t *testing.T, moved int) { assert.Greater(t, moved, 4*presses) }},
+		// 🎯 Then each press is one step
+		{"but not when it is pressed many times", 200 * time.Millisecond, func(t *testing.T, moved int) { assert.Equal(t, presses, moved) }},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			// 🎬 Given someone at the end of a wide chart
+			u := use(t, `{"time":"2026-12-27T14:00:00Z","msg":"a"}`, `{"time":"2026-12-27T14:10:00Z","msg":"b"}`)
+			u.m.Update(tea.WindowSizeMsg{Width: 400, Height: 40})
+			u.press("h")
+			start := u.m.brush.to
+
+			// ⚡ When the same arrow comes in many times
+			for range presses {
+				*u.now = u.now.Add(tt.every)
+				u.press("left")
+			}
+			tt.check(t, start-u.m.brush.to)
+
+			// 🎯 Then the other arrow starts slowly again, to go back a bit
+			before := u.m.brush.to
+			*u.now = u.now.Add(tt.every)
+			u.press("right")
+			assert.Equal(t, before+1, u.m.brush.to)
+		})
+	}
+}
+
 func TestKeysGoToWhatIsVisible(t *testing.T) {
 	t.Run("in a tab without matches", func(t *testing.T) {
 		// 🎬 Given an open event, and another tab in which nothing matches

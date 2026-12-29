@@ -15,6 +15,9 @@ var severities = map[string]Severity{
 	"error": Error, "err": Error, "severe": Error,
 	"fatal": Fatal, "critical": Fatal, "crit": Fatal, "alert": Fatal, "emergency": Fatal, "panic": Fatal, "dpanic": Fatal,
 
+	// macOS, where a fault is worse than an error. Google Cloud also has a default.
+	"default": Info, "fault": Fatal,
+
 	// pino and bunyan
 	"10": Trace, "20": Debug, "30": Info, "40": Warn, "50": Error, "60": Fatal,
 }
