@@ -41,6 +41,28 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/datapuppy"]
           end
 
+winget:
+  - publisher: mdijkstra-oss
+    publisher_url: https://github.com/mdijkstra-oss
+    publisher_support_url: https://github.com/mdijkstra-oss/datapuppy/issues
+    homepage: https://github.com/mdijkstra-oss/datapuppy
+    short_description: Terminal app for reading JSON logs
+    license: MIT
+    license_url: https://github.com/mdijkstra-oss/datapuppy/blob/main/LICENSE
+    skip_upload: auto
+    # Pushes to our fork and opens a pull request at Microsoft from there.
+    repository:
+      owner: mdijkstra-oss
+      name: winget-pkgs
+      branch: "datapuppy-{{ .Version }}"
+      token: "{{ .Env.WINGET_TOKEN }}"
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
+
 release:
   prerelease: auto
   header: |
@@ -48,4 +70,4 @@ release:
 
     - macOS: `brew install --cask mdijkstra-oss/tap/datapuppy`
     - Linux: download the `.deb` or `.rpm` below
-    - Windows: download the `.zip` below
+    - Windows: `winget install mdijkstra-oss.datapuppy`

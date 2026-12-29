@@ -29,7 +29,11 @@ sudo apt install ./datapuppy_*.deb   # Debian, Ubuntu
 sudo dnf install ./datapuppy_*.rpm   # Fedora
 ```
 
-On Windows, download the `.zip` from the same page and put `datapuppy.exe` in a folder on your `PATH`.
+On Windows, with winget:
+
+```sh
+winget install mdijkstra-oss.datapuppy
+```
 
 With [Go](https://go.dev/dl/) 1.26 or later, on any system:
 
