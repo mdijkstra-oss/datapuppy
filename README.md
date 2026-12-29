@@ -2,7 +2,7 @@
 
 > **datapuppy** /ˈdeɪtəˌpʌpi/ *noun*
 >
-> 1. a terminal app for reading JSON logs.
+> 1. a log explorer that runs in your terminal. Takes JSON logs from any file or pipe, with live search, autocomplete, charts and tabs.
 > 2. a young data dog. Fetches logs, digs through them, and is not allowed in the cloud.
 
 ![Filtering a live log down to its errors, selecting a time range and opening an event](docs/demo.gif)
@@ -47,6 +47,14 @@ go install github.com/mdijkstra-oss/datapuppy/cmd/datapuppy@latest
 datapuppy app.log      # follow a file
 datapuppy logs/        # follow all files in a folder
 my-app | datapuppy     # read from a pipe
+```
+
+The pipe can come from anywhere, such as a container or another machine:
+
+```sh
+kubectl logs -f deploy/checkout | datapuppy
+docker logs -f checkout 2>&1 | datapuppy
+ssh server tail -f /var/log/app.log | datapuppy
 ```
 
 Logs contain one JSON object per line.
@@ -125,3 +133,5 @@ go run ./cmd/gallery   # show every part of the UI in each of its states
 ## License
 
 [MIT](LICENSE)
+
+Not affiliated with Datadog.
