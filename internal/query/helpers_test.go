@@ -14,6 +14,16 @@ import (
 
 var now = time.Date(2026, 12, 27, 17, 0, 0, 0, time.UTC)
 
+// oneOfEach has a field of each type.
+func oneOfEach(t *testing.T) Log {
+	t.Helper()
+	return logOf(t,
+		`{"time":"2026-12-27T14:00:00Z","level":"error","service":"checkout","responseTime":900,"active":true,"tags":["db"]}`,
+		`{"time":"2026-12-27T14:00:01Z","level":"info","service":"auth","responseTime":20,"active":false,"tags":["cache"]}`,
+		`{"time":"2026-12-27T14:00:02Z","level":"info","service":"auth","tags":["cache"]}`,
+	)
+}
+
 // logOf reads lines of JSON from one file.
 func logOf(t *testing.T, lines ...string) Log {
 	t.Helper()
