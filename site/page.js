@@ -9,7 +9,7 @@ const small = matchMedia('(max-width: 639px), (max-height: 439px)') // index.htm
 // The terminal, with the real datapuppy in it. It calls these, and adds log, press and resize.
 const terminal = new Terminal({
   fontFamily: 'Menlo, "DejaVu Sans Mono", Consolas, monospace', fontSize: 15,
-  convertEol: true, scrollback: 0,
+  convertEol: true, scrollback: 0, macOptionClickForcesSelection: true,
   theme: { background: '#1e1e2e', foreground: '#cdd6f4', cursor: '#f5c2e7', selectionBackground: '#45475a' },
 })
 const fitting = new FitAddon.FitAddon()
@@ -125,11 +125,6 @@ const resized = settled(() => tell('visitor', 'info', 'resized the window', { co
 let size = innerWidth
 new ResizeObserver(() => { if (opened && !small.matches) fit(); dog.draw() }).observe($('#terminal'))
 addEventListener('resize', () => { if (innerWidth !== size) { size = innerWidth; resized() } }) // not for the keyboard of a phone
-
-for (const key of document.querySelectorAll('#keys button')) key.onclick = () => {
-  app.press?.(JSON.parse(`"${key.dataset.key}"`))
-  if (key.dataset.key === '/') terminal.focus()
-}
 
 // What someone types goes to the app from anywhere on the page, and not to the search of the browser.
 const focus = () => { if (opened && !small.matches && !touch) terminal.textarea.focus({ preventScroll: true }) }
