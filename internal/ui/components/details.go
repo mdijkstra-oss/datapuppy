@@ -74,6 +74,12 @@ func (d Details) At(y int) int {
 	return row - (to - from) + 1
 }
 
+// IsTick is where a field shows whether it has a column, up to its name.
+func (d Details) IsTick(x int) bool {
+	const beforeName = 4 // the border, the cursor, and the tick with a space
+	return x >= 0 && x < beforeName
+}
+
 func wrap(text string, width int) []string {
 	return strings.Split(ansi.Wrap(ansi.Strip(text), max(4, width), ""), "\n")
 }

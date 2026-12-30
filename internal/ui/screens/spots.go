@@ -26,6 +26,7 @@ const (
 	OnRow
 	OnEmpty // At is the line of what is there instead of rows
 	OnField
+	OnTick // of a field, for its column
 	OnItem
 	OnKey
 )
@@ -73,7 +74,7 @@ func (s Log) behindAt(l Layout, x, y int) Hit {
 	case x < l.TableWidth && !l.HidesTable:
 		return s.tableAt(x, y-l.tableY)
 	case s.Details != nil:
-		return which(OnField, s.Details.At(y-l.tableY))
+		return s.detailsAt(l, x, y-l.tableY)
 	}
 	return Hit{}
 }
@@ -131,6 +132,16 @@ func (s Log) topAt(x, y int) Hit {
 		return Hit{Spot: OnFilters}
 	}
 	return Hit{}
+}
+
+func (s Log) detailsAt(l Layout, x, y int) Hit {
+	if !l.HidesTable {
+		x -= l.TableWidth + 1
+	}
+	if s.Details.IsTick(x) {
+		return which(OnTick, s.Details.At(y))
+	}
+	return which(OnField, s.Details.At(y))
 }
 
 // tableAt counts from the heading.

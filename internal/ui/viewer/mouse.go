@@ -58,6 +58,7 @@ var clicks = map[screens.Spot]func(m *Model, at int){
 	screens.OnRow:      (*Model).clickRow,
 	screens.OnEmpty:    (*Model).clickEmpty,
 	screens.OnField:    (*Model).clickField,
+	screens.OnTick:     (*Model).clickTick,
 	screens.OnItem:     func(m *Model, at int) { m.picker.selected = at; m.toggleColumn(m.picker.names()[at]) },
 }
 
@@ -107,6 +108,16 @@ func (m *Model) clickField(at int) {
 		m.onlyThis()
 		return
 	}
+	m.pickField(at)
+}
+
+// clickTick shows or hides the column of a field.
+func (m *Model) clickTick(at int) {
+	m.pickField(at)
+	m.toggleField()
+}
+
+func (m *Model) pickField(at int) {
 	m.leave()
 	m.focus, m.field = onDetails, at
 }

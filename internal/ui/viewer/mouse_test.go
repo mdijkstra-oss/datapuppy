@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,6 +49,7 @@ func TestASecondClickOpens(t *testing.T) {
 		u.press("enter")
 		x, y := u.find("event", 0)
 		_, row := u.find("n   ", y+1)
+		x += len("event") // in the field, and not on its tick
 
 		// ⚡ When they click twice on that field
 		u.clickAt(x, row)
@@ -185,6 +187,32 @@ func TestChoosesColumnsWithTheMouse(t *testing.T) {
 	// 🎯 Then that column comes or goes, and the list closes
 	assert.NotEqual(t, before, after)
 	assert.Equal(t, onTable, u.m.focus)
+}
+
+func TestTogglesAColumnWithTheTickOfItsField(t *testing.T) {
+	for name, width := range map[string]int{"next to the table": 150, "over the table": 80} {
+		t.Run(name, func(t *testing.T) {
+			// 🎬 Given an open line
+			u := use(t, manyFields...)
+			u.m.Update(tea.WindowSizeMsg{Width: width, Height: 42})
+			u.press("enter")
+			before := u.m.tabs.Open().Columns
+			_, top := u.find("event", 0)
+			x, y := u.find("zone", top+1)
+
+			// ⚡ When someone clicks twice in front of the name of a field
+			u.clickAt(x-2, y)
+			after := u.m.tabs.Open().Columns
+			picked, _ := u.m.pickedField()
+			u.clickAt(x-2, y)
+
+			// 🎯 Then its column comes or goes, and then the other way around, without a filter
+			assert.Equal(t, "zone", picked)
+			assert.NotEqual(t, slices.Contains(before, "zone"), slices.Contains(after, "zone"))
+			assert.ElementsMatch(t, before, u.m.tabs.Open().Columns)
+			assert.Empty(t, u.filters())
+		})
+	}
 }
 
 func TestBringsLinesBackWithTheMouse(t *testing.T) {
