@@ -3,6 +3,7 @@ package components
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -146,6 +147,47 @@ func (c Column) heading(focused bool) string {
 		return fitRight(text, c.Width)
 	}
 	return fit(text, c.Width)
+}
+
+// HeadingAt gives the column at this place, or -1.
+func (t Table) HeadingAt(x int) int {
+	from := 2
+	for i, column := range t.Columns {
+		if x >= from && x < from+column.Width {
+			return i
+		}
+		from += column.Width + ColumnGap
+	}
+	return -1
+}
+
+// MoreAt is -1 for the note about columns to the left, 1 for the one on the right,
+// and 0 for any other place in the heading.
+func (t Table) MoreAt(x int) int {
+	switch {
+	case t.Before && x >= 0 && x < 2:
+		return -1
+	case t.After > 0 && x >= t.Width-MoreWidth && x < t.Width:
+		return 1
+	}
+	return 0
+}
+
+// IsBadge is true for the place of the badge in the heading, and IsUnder for the one
+// in Foot.
+func (t Table) IsBadge(x int) bool { return t.withBadge("") != "" && t.isIn(t.Badge, x) }
+func (t Table) IsUnder(x int) bool { return t.Foot() != "" && t.isIn(t.Under, x) }
+
+func (t Table) isIn(text string, x int) bool {
+	width := ansi.StringWidth(badge(text))
+	at := min(t.badgePlace(), t.Width-width)
+	return x >= at && x < at+width
+}
+
+// EmptyAt gives which line of Empty is on this line below the heading.
+func (t Table) EmptyAt(y int) int {
+	lines := centered(t.Empty, t.Width, t.Height-1)
+	return y - slices.IndexFunc(lines, func(line string) bool { return strings.TrimSpace(ansi.Strip(line)) != "" })
 }
 
 func (t Table) row(r Row) string {

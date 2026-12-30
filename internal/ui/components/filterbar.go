@@ -1,6 +1,7 @@
 package components
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -30,9 +31,28 @@ type Draft struct {
 // View wraps the pills over as many lines as they need. The cursor is where the
 // next letter goes, counted from the corner of the bar.
 func (f FilterBar) View() (view string, cursorX, cursorY int) {
-	counts := colored(Thousands(f.Matches), tokens.Bright) + colored(" of "+Thousands(f.Total)+" ", tokens.Muted)
-	inside := f.Width - 2
-	w := wrapper{room: inside - ansi.StringWidth(counts) - 2}
+	w := f.wrapped()
+	for i := range w.lines {
+		w.lines[i] = cut(w.lines[i], w.room)
+	}
+	w.lines[0] = apart(w.lines[0], f.counts(), f.Width-2)
+	return panel{width: f.Width, focused: f.Focused}.view(w.lines), min(w.cursorX, w.room) + 1, w.cursorY + 1
+}
+
+// At gives the pill at this place, or -1.
+func (f FilterBar) At(x, y int) int {
+	const border = 1
+	return slices.IndexFunc(f.wrapped().pills, func(p span) bool {
+		return y-border == p.line && x-border >= p.from && x-border < p.to
+	})
+}
+
+func (f FilterBar) counts() string {
+	return colored(Thousands(f.Matches), tokens.Bright) + colored(" of "+Thousands(f.Total)+" ", tokens.Muted)
+}
+
+func (f FilterBar) wrapped() wrapper {
+	w := wrapper{room: f.Width - 2 - ansi.StringWidth(f.counts()) - 2}
 	prompt := tokens.Faint
 	if f.Focused {
 		prompt = tokens.Focus
@@ -43,7 +63,7 @@ func (f FilterBar) View() (view string, cursorX, cursorY int) {
 		if f.Draft != nil && f.Draft.At == i {
 			w.putDraft(*f.Draft)
 		}
-		w.put(pill.View())
+		w.putPill(pill.View())
 		w.add(" ")
 	}
 	switch {
@@ -52,16 +72,13 @@ func (f FilterBar) View() (view string, cursorX, cursorY int) {
 	case f.Draft == nil && !f.Focused && len(f.Pills) == 0:
 		w.put(colored("Press ", tokens.Faint) + colored("/", tokens.Text) + colored(" to filter", tokens.Faint))
 	}
-	for i := range w.lines {
-		w.lines[i] = cut(w.lines[i], w.room)
-	}
-	w.lines[0] = apart(w.lines[0], counts, inside)
-	return panel{width: f.Width, focused: f.Focused}.view(w.lines), min(w.cursorX, w.room) + 1, w.cursorY + 1
+	return w
 }
 
 type wrapper struct {
 	room             int
 	lines            []string
+	pills            []span
 	cursorX, cursorY int
 }
 
@@ -74,6 +91,16 @@ func (w *wrapper) put(text string) {
 		w.lines = append(w.lines, strings.Repeat(" ", indent))
 	}
 	w.add(text)
+}
+
+// span is where something is on a line, up to but not including to.
+type span struct{ line, from, to int }
+
+func (w *wrapper) putPill(pill string) {
+	w.put(pill)
+	line := len(w.lines) - 1
+	to := ansi.StringWidth(w.lines[line])
+	w.pills = append(w.pills, span{line, to - ansi.StringWidth(pill), min(to, w.room)})
 }
 
 func (w *wrapper) putDraft(d Draft) {

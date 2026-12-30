@@ -37,8 +37,8 @@ func (p Picker) View() string {
 	count := paint(Plural(len(p.Items), "field", "fields")+"  ", at(tokens.Faint, tokens.Panel))
 	gap := inside - ansi.StringWidth(find) - ansi.StringWidth(count)
 	lines := []string{find + blank(max(1, gap), tokens.Panel) + count, ""}
-	from := window(p.Selected, p.Height, len(p.Items))
-	for i := from; i < min(len(p.Items), from+p.Height); i++ {
+	from, to := p.inSight()
+	for i := from; i < to; i++ {
 		item, ground, mark := p.Items[i], color.Color(tokens.Panel), "  "
 		if i == p.Selected {
 			ground, mark = tokens.Selected, tokens.Cursor+" "
@@ -57,6 +57,18 @@ func (p Picker) View() string {
 		lines = append(lines, paint("    "+p.Nothing, at(tokens.Muted, tokens.Panel)))
 	}
 	return panel{width: p.Width, title: p.Title, focused: true, ground: tokens.Panel}.view(append(lines, ""))
+}
+
+func (p Picker) inSight() (from, to int) {
+	from = window(p.Selected, p.Height, len(p.Items))
+	return from, min(len(p.Items), from+p.Height)
+}
+
+// At gives the item on this line, or -1.
+func (p Picker) At(y int) int {
+	const above = 3 // the border, what is typed and a blank line
+	from, to := p.inSight()
+	return within(from+y-above, from, to)
 }
 
 func pickerPreviews() []Preview {

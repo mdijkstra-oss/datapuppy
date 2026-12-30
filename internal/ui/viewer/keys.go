@@ -1,13 +1,11 @@
 package viewer
 
 import (
-	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/mdijkstra-oss/datapuppy/internal/ui/components"
-	"github.com/mdijkstra-oss/datapuppy/internal/ui/screens"
 )
 
 type action func(*Model) tea.Cmd
@@ -209,42 +207,6 @@ func (m *Model) nameKey(name, text string) {
 func withoutLast(text string) string {
 	letters := []rune(text)
 	return string(letters[:max(0, len(letters)-1)])
-}
-
-func (m *Model) click(x, y int) {
-	if m.focus == onColumns || m.focus == onHelp || m.focus == onName {
-		return
-	}
-	switch spot, at := m.screen().At(x, y); spot {
-	case screens.OnTab:
-		m.leave()
-		m.switchTab(at)
-	case screens.OnFilters:
-		if m.focus != onFilters {
-			m.leave()
-			m.startTyping()
-		}
-	case screens.OnRow:
-		line := m.tabs.Open().Places[m.place().offset+at]
-		m.leave() // this can bring a filter back, and move the lines
-		if at := slices.Index(m.tabs.Open().Places, line); at >= 0 {
-			m.tabs.Select(at)
-		}
-	case screens.Nowhere:
-	}
-}
-
-// leave goes back to the table, and puts back a filter that was being edited.
-func (m *Model) leave() {
-	was := m.focus
-	m.focus = onTable
-	switch was {
-	case onFilters:
-		m.cancel()
-	case onChart:
-		m.look()
-	default:
-	}
 }
 
 // hints are the keys that work now.

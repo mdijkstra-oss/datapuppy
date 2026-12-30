@@ -32,20 +32,46 @@ type Detail struct {
 }
 
 func (d Details) View() string {
-	const least = 6
 	p := panel{width: d.Width, title: d.Title, focused: d.Focused}
-	if d.Width < 12 || d.Height < least {
+	if d.isTooSmall() {
 		return p.view(make([]string, max(0, d.Height-2)))
 	}
 	lines := d.top()
 	rows, from, to := d.rows()
-	room := max(1, d.Height-2-len(lines))
-	first := min(from, max(0, min((from+to)/2-room/2, len(rows)-room)))
-	lines = append(lines, rows[first:min(len(rows), first+room)]...)
+	first, last := d.inSight(len(lines), len(rows), from, to)
+	lines = append(lines, rows[first:last]...)
 	for len(lines) < d.Height-2 {
 		lines = append(lines, "")
 	}
 	return p.view(lines[:d.Height-2])
+}
+
+func (d Details) isTooSmall() bool { return d.Width < 12 || d.Height < 6 }
+
+// inSight gives which rows to show, so that the selected field is one of them.
+func (d Details) inSight(top, rows, from, to int) (first, last int) {
+	room := max(1, d.Height-2-top)
+	first = min(from, max(0, min((from+to)/2-room/2, rows-room)))
+	return first, min(rows, first+room)
+}
+
+// At gives the field on this line, or -1.
+func (d Details) At(y int) int {
+	const border = 1
+	if d.isTooSmall() {
+		return -1
+	}
+	top := len(d.top())
+	rows, from, to := d.rows()
+	first, last := d.inSight(top, len(rows), from, to)
+	row := within(first+y-border-top, first, last)
+	switch {
+	case row < from || from == to:
+		return row
+	case row < to:
+		return d.Selected
+	}
+	return row - (to - from) + 1
 }
 
 func wrap(text string, width int) []string {

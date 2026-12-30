@@ -121,6 +121,14 @@ func Plural(n int, one, many string) string {
 	return Thousands(n) + " " + many
 }
 
+// within gives -1 for what is not in this range.
+func within(at, from, to int) int {
+	if at < from || at >= to {
+		return -1
+	}
+	return at
+}
+
 // window gives the first of size items to show, so that the selected one is in sight.
 func window(selected, size, total int) int {
 	return max(0, min(selected-size/2, total-size))

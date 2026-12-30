@@ -77,6 +77,7 @@ A package may also import what is further down the same line, except that `scree
 | Change a colour, for light or dark | `ui/tokens` |
 | Change how a part looks | Its file in `ui/components`, with its previews at the bottom |
 | Add or change a key | `ui/viewer/keys.go` |
+| Make something clickable | `ui/screens/spots.go` for where it is, and `ui/viewer/mouse.go` for what it does |
 
 Only `tokens` and `components` may use Lip Gloss, the styling library. A colour or a border anywhere else fails `make lint`.
 

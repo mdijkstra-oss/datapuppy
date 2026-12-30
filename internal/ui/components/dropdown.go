@@ -39,16 +39,13 @@ func (d Dropdown) View() string {
 
 func (d Dropdown) lines() []string {
 	const width = DropdownWidth - 2
-	var lines []string
-	if d.Spread != nil {
-		lines = append(lines, d.Spread.view(width), blank(width, tokens.Panel))
-	}
+	lines := d.top(width)
 	most := 1
 	for _, option := range d.Options {
 		most = max(most, option.Lines)
 	}
-	from := window(d.Selected, dropdownOptions, len(d.Options))
-	for i := from; i < min(len(d.Options), from+dropdownOptions); i++ {
+	from, to := d.inSight()
+	for i := from; i < to; i++ {
 		lines = append(lines, d.Options[i].view(width, i == d.Selected, d.Typed, most))
 	}
 	if d.Note != "" {
@@ -62,6 +59,26 @@ func (d Dropdown) lines() []string {
 		lines = append(lines, paint(fit("  "+d.Note, width), note))
 	}
 	return lines
+}
+
+// top is above the options.
+func (d Dropdown) top(width int) []string {
+	if d.Spread == nil {
+		return nil
+	}
+	return []string{d.Spread.view(width), blank(width, tokens.Panel)}
+}
+
+func (d Dropdown) inSight() (from, to int) {
+	from = window(d.Selected, dropdownOptions, len(d.Options))
+	return from, min(len(d.Options), from+dropdownOptions)
+}
+
+// At gives the option on this line, or -1.
+func (d Dropdown) At(y int) int {
+	const border = 1
+	from, to := d.inSight()
+	return within(from+y-border-len(d.top(DropdownWidth)), from, to)
 }
 
 func (o Option) view(width int, selected bool, typed string, most int) string {

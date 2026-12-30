@@ -25,13 +25,27 @@ func (m *Model) catchUp() {
 	lines := m.wheel.lines
 	m.wheel = wheel{moves: lines != 0}
 	if lines != 0 {
-		m.move(lines)
+		m.roll(lines)
 	}
 }
 
 func (m *Model) turn(button tea.MouseButton) {
 	m.wheel.moves = true
-	m.move(linesOf(button))
+	m.roll(linesOf(button))
+}
+
+// roll moves through what is in front.
+func (m *Model) roll(lines int) {
+	switch {
+	case m.focus == onHelp:
+	case m.focus == onColumns:
+		m.picker.selected = max(0, min(len(m.picker.names())-1, m.picker.selected+lines))
+	case m.hasDropdown():
+		m.typing.option = max(0, min(len(m.typing.suggestions)-1, m.typing.option+lines))
+		m.fillDropdown()
+	default:
+		m.move(lines)
+	}
 }
 
 func linesOf(button tea.MouseButton) int {

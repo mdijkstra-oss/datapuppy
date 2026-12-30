@@ -41,6 +41,13 @@ func (h Header) View() string {
 		left.WriteString(colored(tokens.Ellipsis, tokens.Faint))
 	}
 
+	return apart(left.String(), h.state(), h.Width)
+}
+
+// IsState is true for the place of how the log is doing.
+func (h Header) IsState(x int) bool { return x < h.Width && x >= h.Width-ansi.StringWidth(h.state()) }
+
+func (h Header) state() string {
 	var right string
 	switch h.State {
 	case Live:
@@ -57,7 +64,7 @@ func (h Header) View() string {
 	if h.Note != "" {
 		right += colored(" · "+h.Note, tokens.Muted)
 	}
-	return apart(left.String(), right, h.Width)
+	return right
 }
 
 // Keys shows which keys work now, as many as fit, and a short message.
@@ -70,16 +77,51 @@ type Keys struct {
 type Key struct{ Key, Does string }
 
 func (k Keys) View() string {
-	message := colored(k.Message, tokens.Notice)
 	left := ""
-	for _, key := range k.Keys {
-		next := left + colored(key.Key, tokens.Text) + " " + colored(key.Does, tokens.Faint) + "   "
-		if ansi.StringWidth(next)+ansi.StringWidth(message) > k.Width {
-			break
-		}
-		left = next
+	for _, key := range k.fitting() {
+		left += key.view()
 	}
-	return apart(left, message, k.Width)
+	return apart(left, colored(k.Message, tokens.Notice), k.Width)
+}
+
+func (k Key) view() string {
+	return colored(k.Key, tokens.Text) + " " + colored(k.Does, tokens.Faint) + strings.Repeat(" ", keyGap)
+}
+
+const keyGap = 3
+
+func (k Keys) fitting() []Key {
+	width := ansi.StringWidth(k.Message)
+	for i, key := range k.Keys {
+		if width += ansi.StringWidth(key.view()); width > k.Width {
+			return k.Keys[:i]
+		}
+	}
+	return k.Keys
+}
+
+// At gives the key at this place, or nothing. Of several, such as ↑↓, it is the one
+// that is pointed at.
+func (k Keys) At(x int) string {
+	for _, key := range k.fitting() {
+		width := ansi.StringWidth(key.view())
+		if x >= width {
+			x -= width
+			continue
+		}
+		several := []rune(strings.ReplaceAll(key.Key, " ", ""))
+		isOne := len(several) == 1 || several[0] >= 'a' && several[0] <= 'z'
+		switch {
+		case x < 0 || x >= width-keyGap:
+			return ""
+		case isOne:
+			return key.Key
+		case x < ansi.StringWidth(key.Key):
+			return strings.TrimSpace(string([]rune(key.Key)[x]))
+		}
+		return ""
+	}
+	return ""
 }
 
 // Help lists all keys. A key without a name leaves a gap.

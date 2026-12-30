@@ -138,10 +138,8 @@ func (m *Model) input(msg tea.Msg) tea.Cmd {
 		if m.focus == onFilters {
 			m.typeText(msg.Content)
 		}
-	case tea.MouseWheelMsg:
-		m.turn(msg.Button)
-	case tea.MouseClickMsg:
-		m.click(msg.X, msg.Y)
+	case tea.MouseMsg:
+		return m.mouse(msg)
 	case tea.KeyPressMsg:
 		return m.key(msg)
 	}

@@ -32,6 +32,7 @@ type Log struct {
 // column names, rows, blank, keys.
 const (
 	screenMargin = 2
+	headerY      = 1
 	tabsY        = 3
 	filtersY     = 5
 
@@ -135,28 +136,36 @@ func (s Log) body(l Layout) string {
 
 func (s Log) inFront(l Layout) []components.Layer {
 	var layers []components.Layer
-	if x, y, ok := s.Cursor(); ok && s.Dropdown != nil {
-		const border = 3
-		x -= components.Width(s.Filters.Draft.Text) + border
-		x = max(screenMargin, min(x, s.Width-screenMargin-components.DropdownWidth))
-		layers = append(layers, components.Layer{View: s.Dropdown.View(), X: x, Y: y + 1})
+	if x, y, ok := s.dropdownPlace(); ok {
+		layers = append(layers, components.Layer{View: s.Dropdown.View(), X: x, Y: y})
 	}
-	middle := ""
 	switch {
 	case s.Help != nil:
 		help := *s.Help
 		help.Width = min(62, l.Width)
-		middle = help.View()
+		layers = append(layers, components.InMiddle(help.View(), s.Width, s.Height))
 	case s.Picker != nil:
-		const widest, highest, around = 66, 16, 10
-		picker := *s.Picker
-		picker.Width, picker.Height = min(widest, l.Width), max(3, min(highest, s.Height-around))
-		middle = picker.View()
-	}
-	if middle != "" {
-		layers = append(layers, components.InMiddle(middle, s.Width, s.Height))
+		_, layer := s.picker(l)
+		layers = append(layers, layer)
 	}
 	return layers
+}
+
+func (s Log) dropdownPlace() (x, y int, ok bool) {
+	x, y, ok = s.Cursor()
+	if !ok || s.Dropdown == nil {
+		return 0, 0, false
+	}
+	const border = 3
+	x -= components.Width(s.Filters.Draft.Text) + border
+	return max(screenMargin, min(x, s.Width-screenMargin-components.DropdownWidth)), y + 1, true
+}
+
+func (s Log) picker(l Layout) (components.Picker, components.Layer) {
+	const widest, highest, around = 66, 16, 10
+	picker := *s.Picker
+	picker.Width, picker.Height = min(widest, l.Width), max(3, min(highest, s.Height-around))
+	return picker, components.InMiddle(picker.View(), s.Width, s.Height)
 }
 
 // Cursor is where the next letter goes, and false if nothing is being typed.
@@ -167,35 +176,6 @@ func (s Log) Cursor() (x, y int, ok bool) {
 	}
 	_, x, y = s.Filters.View()
 	return screenMargin + x, filtersY + y, true
-}
-
-// Spot is a place on the screen that can be clicked.
-type Spot int
-
-const (
-	Nowhere Spot = iota
-	OnTab
-	OnFilters
-	OnRow
-)
-
-// At also gives which tab, or which of the visible rows.
-func (s Log) At(x, y int) (spot Spot, index int) {
-	s, l := s.sized()
-	x -= screenMargin
-	firstRow := l.tableY + 1
-	switch {
-	case l.TooSmall:
-	case y == tabsY:
-		if tab := s.Tabs.At(x); tab >= 0 {
-			return OnTab, tab
-		}
-	case y >= filtersY && y < l.chartY:
-		return OnFilters, 0
-	case y >= firstRow && y < firstRow+len(s.Table.Rows) && x < l.TableWidth && !l.HidesTable:
-		return OnRow, y - firstRow
-	}
-	return Nowhere, 0
 }
 
 // sampleLog has as many bars and as wide columns as fit in the window.

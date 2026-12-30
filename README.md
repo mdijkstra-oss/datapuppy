@@ -118,6 +118,8 @@ Filters work as in the app. `time`, `level` and `message` can be used for every 
 | `esc` | Go back |
 | `?` | Show all keys |
 
+The mouse works as well. Click on a line to select it and again to open it, click on a column name to sort, and drag over the chart to select a time range. To select text, hold `shift` while dragging, or `option` in some terminals on macOS.
+
 ## Development
 
 ```sh

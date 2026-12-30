@@ -9,6 +9,7 @@ import (
 type brush struct {
 	from, to int
 	anchored bool
+	dragging bool // with the mouse
 	held     held
 }
 
@@ -59,12 +60,7 @@ func (m *Model) chartKey(name string) {
 		m.brush.anchored = !m.brush.anchored
 		m.brush.from = m.brush.to
 	case "enter":
-		m.focus = onTable
-		if len(m.parts) > 0 {
-			first, last := m.brush.ends()
-			m.flash(m.tabs.Zoom(m.parts[first].From, m.parts[last].To))
-		}
-		m.changed()
+		m.zoom()
 	case "esc", "h":
 		m.back()
 		m.look()
@@ -75,6 +71,16 @@ func (m *Model) chartKey(name string) {
 			m.brush.from = m.brush.to
 		}
 	}
+}
+
+// zoom filters on the selected period.
+func (m *Model) zoom() {
+	m.focus = onTable
+	if len(m.parts) > 0 {
+		first, last := m.brush.ends()
+		m.flash(m.tabs.Zoom(m.parts[first].From, m.parts[last].To))
+	}
+	m.changed()
 }
 
 func (b brush) ends() (first, last int) { return min(b.from, b.to), max(b.from, b.to) }

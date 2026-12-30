@@ -30,6 +30,12 @@ type WayOut struct {
 	Focused  bool
 }
 
+// At gives the pill on this line of the view, or -1.
+func (w WayOut) At(line int) int {
+	const above = 3 // the title, a blank line and the heading
+	return within(line-above, 0, len(w.Pills))
+}
+
 func (w WayOut) View() string {
 	const heading, countWidth = "Without this one", 13
 	title := colored("Nothing matches these filters", tokens.Text)
